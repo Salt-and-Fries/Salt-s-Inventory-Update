@@ -29,7 +29,7 @@ public final class DesktopTopTab {
     private DesktopTopTab() { }
 
     public static boolean available(Minecraft mc) {
-        if (linking(mc)) return true;
+        if (selecting(mc)) return true;
         boolean nativeView = NativeContainerView.isActive(mc);
         if (!nativeView && !(mc.screen instanceof InventoryDesktopScreen desktop
                 && desktop.hasTopTabWindows())) return false;
@@ -40,12 +40,12 @@ public final class DesktopTopTab {
     // Even if the tab disappears mid-gesture, consume the matching release.
     public static void reset() { STATE.reset(); pressed = null; }
 
-    private static boolean linking(Minecraft mc) {
-        return mc.screen instanceof InventoryDesktopScreen desktop && desktop.isLinkModeActive();
+    private static boolean selecting(Minecraft mc) {
+        return mc.screen instanceof InventoryDesktopScreen desktop && desktop.isSelecting();
     }
 
     private static Action currentAction(Minecraft mc) {
-        if (linking(mc)) return Action.DONE;
+        if (selecting(mc)) return Action.DONE;
         return NativeContainerView.isActive(mc) && !InventoryKeyHoldController.isHolding()
             ? Action.RETURN : Action.CLOSE_ALL;
     }
@@ -78,8 +78,8 @@ public final class DesktopTopTab {
             if (!hovered || press == null || press.screen() != mc.screen) return true;
             switch (press.action()) {
                 case DONE -> {
-                    if (mc.screen instanceof InventoryDesktopScreen desktop && desktop.isLinkModeActive())
-                        desktop.exitLinkMode("done-tab");
+                    if (mc.screen instanceof InventoryDesktopScreen desktop && desktop.isSelecting())
+                        desktop.finishSelection();
                 }
                 case RETURN -> {
                     // A hold starting after mouse-down must not change Return into Close All.

@@ -75,6 +75,7 @@ public final class DesktopPackets {
         PayloadTypeRegistry.serverboundPlay().register(DesktopSortInventoryPayload.TYPE, DesktopSortInventoryPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DesktopBundleSelectPayload.TYPE, DesktopBundleSelectPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DesktopQuickMovePayload.TYPE, DesktopQuickMovePayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(DesktopFavoritePayload.TYPE, DesktopFavoritePayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DesktopButtonPayload.TYPE, DesktopButtonPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DesktopPlaceRecipePayload.TYPE, DesktopPlaceRecipePayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DesktopCraftToWindowPayload.TYPE, DesktopCraftToWindowPayload.CODEC);
@@ -787,6 +788,31 @@ public final class DesktopPackets {
         public Type<? extends CustomPacketPayload> type() {
             return TYPE;
         }
+    }
+
+    public record DesktopFavoritePayload(long connectionNonce, long mutationId, long playerSessionToken,
+                                         DesktopSlotReference target) implements CustomPacketPayload {
+        public static final Type<DesktopFavoritePayload> TYPE = new Type<>(id("desktop_favorite"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, DesktopFavoritePayload> CODEC = CustomPacketPayload.codec(
+            DesktopFavoritePayload::write, DesktopFavoritePayload::new);
+
+        private DesktopFavoritePayload(RegistryFriendlyByteBuf buf) {
+            this(buf.readLong(), buf.readVarLong(), buf.readLong(), readSlotReference(buf));
+        }
+
+        public DesktopFavoritePayload {
+            if (mutationId <= 0 || playerSessionToken == 0 || target == null)
+                throw new IllegalArgumentException("Invalid favorite mutation");
+        }
+
+        private void write(RegistryFriendlyByteBuf buf) {
+            buf.writeLong(connectionNonce);
+            buf.writeVarLong(mutationId);
+            buf.writeLong(playerSessionToken);
+            writeSlotReference(buf, target);
+        }
+
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
     public record DesktopButtonPayload(long connectionNonce, long mutationId, long playerSessionToken, int sessionId, long sessionToken, int stateId, int buttonId) implements CustomPacketPayload {

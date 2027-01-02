@@ -47,6 +47,19 @@ public final class DesktopClientApi {
         return null;
     }
 
+    /** Let an inventory launcher share the same close/restore behavior as a menu shortcut. */
+    public static boolean toggleHostedMenu(MenuType<?> type) {
+        Objects.requireNonNull(type);
+        var desktop = com.salts_inventory_update.client.InventoryDesktopScreen.current(net.minecraft.client.Minecraft.getInstance());
+        return desktop != null && desktop.toggleHostedMenu(menu ->
+            com.salts_inventory_update.client.NativeContainerView.registeredMenuType(menu) == type);
+    }
+
+    /** Native inventory buttons should keep their original action while the player is maximized. */
+    public static boolean isMaximized() {
+        return com.salts_inventory_update.client.NativeContainerView.isActive(net.minecraft.client.Minecraft.getInstance());
+    }
+
     /**
      * Queue a registered native action during input from the exact original screen.
      * Only UNHOSTED permits the caller to use the ordinary transport. Refused

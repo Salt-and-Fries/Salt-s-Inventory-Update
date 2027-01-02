@@ -400,7 +400,8 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
             }
             if (inputIndexes.contains(inputIndex)) {
                 Rectangle bounds = slot.getInnerBounds();
-                graphics.fill(bounds.x, bounds.y, bounds.getMaxX(), bounds.getMaxY(), color);
+                graphics.unwrap().fill(net.minecraft.client.renderer.RenderType.guiOverlay(),
+                    bounds.x, bounds.y, bounds.getMaxX(), bounds.getMaxY(), color);
             }
             inputIndex++;
         }
@@ -441,6 +442,20 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
             return null;
         }
         return new ReiTagTreeView(tagDisplay);
+    }
+
+    @Override
+    public List<List<ItemStack>> recipeInputAlternatives(RecipeBrowserRecipe recipe) {
+        if (!(this.display(recipe) instanceof DefaultCraftingDisplay<?> display)) return List.of();
+        var inputs = new ArrayList<List<ItemStack>>(java.util.Collections.nCopies(9, List.of()));
+        var choices = recipe.layout() instanceof ReiRecipe card ? card.inputs : new RecipeAlternatives();
+        for (var ingredient : display.getInputIngredients(3, 3)) {
+            int index = ingredient.getIndex();
+            if (index >= 0 && index < inputs.size() && !ingredient.get().isEmpty()) {
+                inputs.set(index, choices.get(widgetGeneration, index, entries -> itemAlternatives(ingredient, entries)));
+            }
+        }
+        return inputs;
     }
 
     @Override
@@ -491,12 +506,12 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
             if (gridIndex < 0 || gridIndex >= grid.slotCount()) {
                 return null;
             }
-            List<ItemStack> alternatives = choices.get(widgetGeneration, displayIndex, entries -> itemAlternatives(input, entries));
+            List<ItemStack> alternatives = choices.get(widgetGeneration, input.getIndex(), entries -> itemAlternatives(input, entries));
             if (alternatives.isEmpty()) {
                 return null;
             }
             int targetSlotId = menu.getSlot(grid.slotStart() + gridIndex).index;
-            requirements.add(new RecipeBrowserTransferSlot(displayIndex, targetSlotId, alternatives));
+            requirements.add(new RecipeBrowserTransferSlot(input.getIndex(), targetSlotId, alternatives));
         }
 
         if (requirements.isEmpty()) {

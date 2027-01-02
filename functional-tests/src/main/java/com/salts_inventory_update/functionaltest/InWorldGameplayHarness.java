@@ -1248,6 +1248,7 @@ public final class InWorldGameplayHarness {
                 return null;
             }), InWorldGameplayHarness::taskDone, () -> {}, 4);
         }
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) addFavoriteRegression();
         BlockScenarios.addContainer("inner-sort-furnace","minecraft:furnace",0);
         STEPS.removeLast(); // Inspect this processor before the helper closes it.
         add("inner-sort-processors-excluded", () -> {}, () -> true, () -> {
@@ -3033,7 +3034,7 @@ public final class InWorldGameplayHarness {
                 Object popup = call(screen(), "popupRect", activeWindow);
                 var buttons = (List<?>)call(screen(), "popupControlRects", activeWindow, popup);
                 check("header-more-actions", field(screen(), "popupWindow") == activeWindow
-                        && actions(buttons).equals(List.of("LINK", "MAXIMIZE", "RESET")));
+                        && actions(buttons).equals(List.of("LINK", "MAXIMIZE", "FAVORITE", "RESET")));
                 checkIconRow("header-more", popup, buttons);
                 var transfer = call(header().get(0), "control");
                 check("header-occupied-disabled", !(boolean)call(screen(), "controlEnabled", activeWindow, transfer)
@@ -3098,7 +3099,7 @@ public final class InWorldGameplayHarness {
                 var buttons = (List<?>)call(screen(), "popupControlRects", activeWindow, popup);
                 checkIconRow("header-compact", popup, buttons);
                 check("header-compact-order", actions(buttons).equals(List.of(
-                        "SORT_WINDOWS", "SORT_INVENTORY", "FOCUS", "PIN", "LOCK", "LINK", "MAXIMIZE", "RESET")));
+                        "SORT_WINDOWS", "SORT_INVENTORY", "FOCUS", "PIN", "LOCK", "LINK", "MAXIMIZE", "FAVORITE", "RESET")));
                 call(screen(), "keyPressed", 262, 0, 0); // Right
                 check("header-first-control", "SORT_WINDOWS".equals(String.valueOf(field(screen(), "popupFocus"))));
                 call(screen(), "keyPressed", 258, 0, 1); // Shift+Tab
@@ -3993,6 +3994,25 @@ public final class InWorldGameplayHarness {
             clickAt(b[0], b[1]);
         }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () ->
             check("rapid-full-returned", carried() == 0 && mc.player.getInventory().getItem(11).getCount() == 64), 5);
+        add("rapid-no-collectible-return", () -> {
+            var only = slotPoint(0, 12, windowKind("INVENTORY"));
+            clickAt(only[0], only[1]);
+            clickAt(only[0], only[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () ->
+            check("rapid-partial-returned", carried() == 0 && mc.player.getInventory().getItem(12).getCount() == 2), 6);
+        add("rapid-hotbar-seam", () -> {
+            var only = slotPoint(0, 12, windowKind("INVENTORY"));
+            clickAt(only[0], only[1]);
+            var hotbar = hudPoint(0);
+            clickAt(hotbar[0] + 9.5, hotbar[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0, () -> {
+            check("hotbar-first-edge", mc.player.getInventory().getItem(0).getCount() == 2);
+            var hotbar = hudPoint(0);
+            clickAt(hotbar[0], hotbar[1]);
+            pickPlayer(12);
+        }, 7);
+        add("rapid-seam-return", () -> {}, () -> !DesktopContainerClient.hasPendingSlotMutations()
+            && mc.player.getInventory().getItem(12).getCount() == 2 && carried() == 0, () -> {}, 4);
         add("rapid-pick", () -> {
             var a = slotPoint(0, 9, windowKind("INVENTORY"));
             clickAt(a[0], a[1]);
@@ -4379,6 +4399,65 @@ public final class InWorldGameplayHarness {
                 check("custom-output-paid", Boolean.TRUE.equals(task.join()));
                 closeWindows();
             }, 5);
+    }
+
+    private static boolean marked(ItemStack stack) {
+        return (boolean)call(ClassFor("com.salts_inventory_update.internal.desktop.DesktopFavorites"), "isFavorite", stack);
+    }
+
+    private static void addFavoriteRegression() {
+        var tab = ClassFor("com.salts_inventory_update.client.DesktopTopTab");
+        add("favorites-seed", () -> server(() -> {
+            player().getInventory().setItem(16, new ItemStack(Items.DIAMOND, 7));
+            serverMenu().getSlot(21).set(ItemStack.EMPTY);
+            player().inventoryMenu.broadcastFullState();
+            mtSync();
+            return null;
+        }), () -> taskDone() && mc.player.getInventory().getItem(16).getCount() == 7, () -> {}, 5);
+        add("favorites-mark", () -> {
+            clickWindowControl(windowKind("INVENTORY"), "FAVORITE");
+            pickPlayer(16);
+            pointAtTopDropdown(75);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations() && marked(mc.player.getInventory().getItem(16))
+            && topDropdownRevealed(tab), () -> {
+            check("favorites-done-label", call(tab, "currentAction", mc).toString().equals("DONE"));
+            capture("favorites-marked");
+            pointAtTopDropdown(16);
+            spatialMouseButton(left(), "PRESS");
+            spatialMouseButton(left(), "RELEASE");
+            check("favorites-done", !(boolean)field(screen(), "selectingFavorites") && carried() == 0);
+        }, 8);
+        add("favorites-sort", () -> clickWindowControl(windowKind("INVENTORY"), "SORT_INVENTORY"),
+            () -> !DesktopContainerClient.hasPendingSlotMutations(), () ->
+                check("favorites-stay-put", marked(mc.player.getInventory().getItem(16))), 6);
+        add("favorites-quick-move", () -> {
+            call(screen(), "setFocusedWindow", activeWindow);
+            var point = slotPoint(0, 16, windowKind("INVENTORY"));
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () ->
+            check("favorites-stay-on-shift", marked(mc.player.getInventory().getItem(16))), 5);
+        add("favorites-manual-move", () -> {
+            pickPlayer(16);
+            clickSlot(21, left());
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations() && marked(currentSession().menu().getSlot(21).getItem())
+            && mc.player.getInventory().getItem(16).isEmpty() && carried() == 0, () -> capture("favorites-chest"), 7);
+        add("favorites-chest-sort", () -> clickControl("SORT_INVENTORY"),
+            () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add("favorites-force", () -> {
+            setNativeViewShift(true);
+            try { clickControl("SORT_WINDOWS"); }
+            finally { setNativeViewShift(false); }
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () ->
+            check("favorites-protected-in-chest", marked(currentSession().menu().getSlot(21).getItem())), 6);
+        add("favorites-clear", () -> {
+            clickControl("FAVORITE");
+            clickSlot(21, left());
+            clickControl("FAVORITE");
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations() && !(boolean)field(screen(), "selectingFavorites"),
+            () -> {}, 6);
+        add("favorites-authority", () -> server(() -> ItemStack.matches(serverMenu().getSlot(21).getItem(),
+            new ItemStack(Items.DIAMOND, 7))), InWorldGameplayHarness::taskDone,
+            () -> check("favorites-restore-components", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static void addShiftCraftingRegression() {
@@ -47527,8 +47606,33 @@ public final class InWorldGameplayHarness {
             addFirst("recipe-transfer-crafted-authoritative",()->{},state::isDone,()->check("recipe-transfer-crafted-on-server",state.join()),3);
         },8);
         add("recipe-transfer-store-output",InWorldGameplayHarness::storeInPlayer,()->carried()==0,()->capture("recipe-transfer-complete"),8);
-        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && SCENARIO.equals("browser-jei"))
-            addOpenWindowRecipeTransfer();
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) addOpenWindowRecipeTransfer();
+    }
+
+    /** Two carried planks plus one in an open chest leave only the fourth cell short.
+     * The protected stack in the next cell must not contribute. */
+    private static void hoverShortRecipe() {
+        var window = windowKind("JEI");
+        var category = call(screen(), "selectedRecipeBrowserCategory", window);
+        var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+        for (var placement : (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category)) {
+            var card = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe) call(placement, "recipe");
+            var plan = access.recipeTransferPlan(card, currentSession().menu());
+            if (plan == null || plan.requirements().size() != 4) continue;
+            var rect = call(placement, "sideButton", 0);
+            double x = number(rect, "x") + number(rect, "width") / 2.0;
+            double y = number(rect, "y") + number(rect, "height") / 2.0;
+            var hit = recipeTransferHit(window, x, y);
+            var availability = call(hit, "availability");
+            var expected = List.of(plan.requirements().get(3).inputIndex());
+            check("recipe-transfer-short-by-one", Boolean.FALSE.equals(call(availability, "craftable"))
+                && expected.equals(call(availability, "missingInputIndexes")));
+            check("recipe-transfer-without-workstation-preview",
+                expected.equals(call(screen(), "missingWithoutWorkstation", access, card)));
+            hudPointerAt(x, y);
+            return;
+        }
+        throw new IllegalStateException("Missing crafting table transfer button");
     }
 
     private static void addOpenWindowRecipeTransfer() {
@@ -47538,16 +47642,29 @@ public final class InWorldGameplayHarness {
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
             Container chest = (Container) level.getBlockEntity(pos);
             chest.clearContent();
-            chest.setItem(0, new ItemStack(Items.OAK_PLANKS, 14));
+            chest.setItem(0, new ItemStack(Items.OAK_PLANKS));
+            chest.setItem(1, (ItemStack) call(ClassFor("com.salts_inventory_update.internal.desktop.DesktopFavorites"),
+                "toggled", new ItemStack(Items.OAK_PLANKS, 8)));
             player().getInventory().setItem(0, new ItemStack(Items.OAK_PLANKS, 2));
             player().inventoryMenu.broadcastFullState();
             player().openMenu((net.minecraft.world.MenuProvider) call(level.getBlockState(pos), "getMenuProvider", level, pos));
             return null;
         }), () -> taskDone() && sessions().stream().anyMatch(s -> s.menu() instanceof net.minecraft.world.inventory.ChestMenu
-                && s.menu().getSlot(0).getItem().getCount() == 14) && mc.player.getInventory().getItem(0).getCount() == 2,
+                && s.menu().getSlot(0).getItem().getCount() == 1 && s.menu().getSlot(1).getItem().getCount() == 8)
+                && mc.player.getInventory().getItem(0).getCount() == 2,
                 () -> check("recipe-transfer-two-open-menus", currentSession().menu() instanceof net.minecraft.world.inventory.CraftingMenu), 10);
         add("recipe-transfer-mixed-browser", InWorldGameplayHarness::showTableRecipe,
             () -> windowKind("JEI") != null, () -> {}, 8);
+        add("recipe-transfer-hover-short", InWorldGameplayHarness::hoverShortRecipe,
+            () -> true, () -> capture("recipe-transfer-one-missing"), 12);
+        add("recipe-transfer-replenish", () -> server(() -> {
+            Container chest = (Container) serverLevel().getBlockEntity(origin.east());
+            chest.setItem(0, new ItemStack(Items.OAK_PLANKS, 14));
+            chest.setChanged();
+            return null;
+        }), () -> taskDone() && sessions().stream().anyMatch(s -> s.menu() instanceof net.minecraft.world.inventory.ChestMenu
+                && s.menu().getSlot(0).getItem().getCount() == 14),
+            () -> capture("recipe-transfer-restocked"), 10);
         for (int batches : List.of(1, 2, 4)) {
             String name = "recipe-transfer-" + (batches == 1 ? "mixed" : batches == 2 ? "repeat" : "maximum");
             add(name, () -> recipeTransferButton(name + "-button", batches == 4),
@@ -47569,6 +47686,7 @@ public final class InWorldGameplayHarness {
                         Container chest = (Container) serverLevel().getBlockEntity(origin.east());
                         return filled == 4 && menu.getSlot(0).getItem().is(Items.CRAFTING_TABLE)
                             && chest.getItem(0).getCount() == 16 - batches * 4
+                            && chest.getItem(1).getCount() == 8
                             && player().getInventory().getItem(0).isEmpty() && player().inventoryMenu.getCarried().isEmpty();
                     });
                     addFirst(name + "-authority", () -> {}, state::isDone, () -> check(name + "-conservation", state.join()), 4);

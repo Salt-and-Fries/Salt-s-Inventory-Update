@@ -326,10 +326,18 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
         IRecipeLayoutDrawable<?> layout = this.castRecipeLayout(recipe.layout());
         layout.setPosition(x, y);
         List<IRecipeSlotView> inputSlots = layout.getRecipeSlotsView().getSlotViews(RecipeIngredientRole.INPUT);
-        for (int inputIndex : inputIndexes) {
-            if (inputIndex >= 0 && inputIndex < inputSlots.size()) {
-                inputSlots.get(inputIndex).drawHighlight(graphics.unwrap(), color);
+        // JEI stores slot rectangles in recipe-local coordinates. setPosition alone
+        // positions the layout for hit testing, not the pose used by drawHighlight.
+        graphics.pose().pushMatrix();
+        try {
+            graphics.pose().translate(x, y);
+            for (int inputIndex : inputIndexes) {
+                if (inputIndex >= 0 && inputIndex < inputSlots.size()) {
+                    inputSlots.get(inputIndex).drawHighlight(graphics.unwrap(), color);
+                }
             }
+        } finally {
+            graphics.pose().popMatrix();
         }
     }
 
@@ -351,6 +359,12 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
     @Override
     public void toggleRecipeBookmark(RecipeBrowserRecipe recipe) {
         if (browser != null) browser.toggleBookmark(recipe);
+    }
+
+    @Override
+    public List<List<ItemStack>> recipeInputAlternatives(RecipeBrowserRecipe recipe) {
+        return this.castRecipeLayout(recipe.layout()).getRecipeSlotsView().getSlotViews(RecipeIngredientRole.INPUT)
+            .stream().map(slot -> slot.getItemStacks().filter(stack -> !stack.isEmpty()).toList()).toList();
     }
 
     @Override

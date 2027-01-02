@@ -95,6 +95,7 @@
   "gui.salts_inventory_update.desktop_tab.return": "Return",
   "gui.salts_inventory_update.desktop_tab.close_all": "Close All",
   "tooltip.salts_inventory_update.window_control.maximize": "Maximize",
+  "tooltip.salts_inventory_update.window_control.favorite": "Favorites — select stacks to protect them from sorting and quick moves",
   "tooltip.salts_inventory_update.window_control.reset": "Reset window position and size",
   "tooltip.salts_inventory_update.window_control.unlock": "Unlock",
   "tooltip.salts_inventory_update.window_control.clear_focus": "Clear focus",

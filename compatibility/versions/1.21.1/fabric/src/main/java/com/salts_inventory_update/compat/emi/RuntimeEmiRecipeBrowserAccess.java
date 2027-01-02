@@ -496,7 +496,7 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
             }
             if (inputIndexes.contains(inputIndex)) {
                 Bounds bounds = slot.getBounds();
-                graphics.fill(
+                graphics.unwrap().fill(net.minecraft.client.renderer.RenderType.guiOverlay(),
                     x + bounds.left() + 1,
                     y + bounds.top() + 1,
                     x + bounds.right() - 1,
@@ -528,6 +528,22 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
 
     private static boolean canFill(EmiRecipe recipe) {
         return EmiConfig.recipeFillButton && recipe instanceof EmiCraftingRecipe;
+    }
+
+    @Override
+    public List<List<ItemStack>> recipeInputAlternatives(RecipeBrowserRecipe recipe) {
+        if (!(this.emiRecipe(recipe) instanceof EmiCraftingRecipe crafting)) return List.of();
+        var inputs = new ArrayList<List<ItemStack>>(java.util.Collections.nCopies(9, List.of()));
+        var choices = recipe.layout() instanceof EmiCard card ? card.inputs : new RecipeAlternatives();
+        var ingredients = crafting.getInputs();
+        for (int i = 0; i < ingredients.size(); i++) {
+            var ingredient = ingredients.get(i);
+            int index = craftingDisplaySlot(crafting, i);
+            if (index >= 0 && index < inputs.size() && ingredient != null && !ingredient.isEmpty()) {
+                inputs.set(index, choices.get(widgetGeneration, i, entries -> itemAlternatives(ingredient, entries)));
+            }
+        }
+        return inputs;
     }
 
     @Override

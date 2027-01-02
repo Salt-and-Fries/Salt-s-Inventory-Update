@@ -148,6 +148,7 @@ import com.salts_inventory_update.network.DesktopPackets.DesktopSortWindowsPaylo
 import com.salts_inventory_update.network.DesktopPackets.DesktopSortInventoryPayload;
 import com.salts_inventory_update.internal.desktop.InventorySortPlan;
 import com.salts_inventory_update.internal.desktop.SmartInventoryOrder;
+import com.salts_inventory_update.internal.desktop.DesktopFavorites;
 import com.salts_inventory_update.network.DesktopPackets.DesktopSessionReference;
 import com.salts_inventory_update.network.DesktopPackets.DesktopSlotReference;
 import com.salts_inventory_update.network.DesktopPackets.DesktopHelloPayload;
@@ -285,6 +286,9 @@ public final class DesktopContainerSessions {
                 () -> interruptRecipeHover(context.player(), payload, () -> pickupAll(context.player(), payload))
             )
         );
+        receiveOnServer(DesktopPackets.DesktopFavoritePayload.TYPE, (payload, context) ->
+            handleMutation(context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId(), "favorite",
+                () -> interruptRecipeHover(context.player(), payload, () -> toggleFavorite(context.player(), payload))));
         receiveOnServer(DesktopSortInventoryPayload.TYPE, (payload, context) ->
             handleMutation(
                 context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId(), "sort-inventory", 2.0D,
@@ -1582,6 +1586,8 @@ public final class DesktopContainerSessions {
             case DesktopClickPayload p -> hoverRequest(p.connectionNonce(), p.sessionId(), p.sessionToken(), p.stateId());
             case DesktopDragSlotsPayload p -> new HoverMutationRequest(p.connectionNonce(), hoverSlotReferences(p.slots()));
             case DesktopPickupAllPayload p -> new HoverMutationRequest(p.connectionNonce(), p.sources());
+            case DesktopPackets.DesktopFavoritePayload p ->
+                new HoverMutationRequest(p.connectionNonce(), hoverSlotReferences(List.of(p.target())));
             case DesktopSortInventoryPayload p -> new HoverMutationRequest(p.connectionNonce(), List.of(p.target()));
             case DesktopSortWindowsPayload p -> {
                 List<DesktopSessionReference> refs = new ArrayList<>(p.destinations()); refs.add(p.source());
@@ -1914,6 +1920,7 @@ public final class DesktopContainerSessions {
                     java.util.Collections.reverse(slots);
                 }
                 for (Slot slot : slots) {
+                    if (DesktopFavorites.isFavorite(slot.getItem())) continue;
                     // An ineligible read-only alias (for example a settings view) must not hide an
                     // eligible alias to the same resource handler that appears later in the scan.
                     if (DesktopItemSourceLocks.isSlotLocked(player, slot)
@@ -2084,9 +2091,31 @@ public final class DesktopContainerSessions {
                 : slot.index >= 0 && slot.index < menu.slots.size() && menu.slots.get(slot.index) == slot
                     && machineSlots.test(slot.index)).toList();
         IdentityHashMap<Object, Set<Integer>> seen = new IdentityHashMap<>();
-        return candidates.stream().filter(slot -> slot.isActive() && !slot.isFake()
+        return candidates.stream().filter(slot -> slot.isActive() && !slot.isFake() && !DesktopFavorites.isFavorite(slot.getItem())
             && !DesktopMenuBindings.isVirtualSlot(menu, slot) && (!slot.hasItem() || slot.mayPickup(player))
             && !DesktopItemSourceLocks.isSlotLocked(player, slot) && rememberPhysicalSlot(seen, menu, slot)).toList();
+    }
+
+    private static void toggleFavorite(ServerPlayer player, DesktopPackets.DesktopFavoritePayload payload) {
+        var sessions = PLAYERS.get(player);
+        if (sessions == null || !mayMutateInventory(player) || !player.inventoryMenu.getCarried().isEmpty()) return;
+        var ref = payload.target();
+        var auth = authorizeMenu(player, sessions, payload.connectionNonce(), ref.sessionId(), ref.sessionToken(),
+            ref.stateId(), DesktopPackets.CAP_MULTI_MENU_GESTURES, "favorite");
+        if (auth == null) return;
+        var menu = auth.menu();
+        Slot slot = DesktopMenuBindings.slot(menu, ref.slotIndex());
+        if (slot == null || !slot.hasItem() || slot.isFake() || !slot.isActive() || !slot.mayPickup(player)
+                || DesktopMenuBindings.isVirtualSlot(menu, slot) || DesktopItemSourceLocks.isSlotLocked(player, slot)
+                || isVanillaResultSlot(menu, ref.slotIndex()) || DesktopOutputSlots.consumesRecipe(menu, slot)) return;
+        ItemStack before = slot.getItem().copy();
+        ItemStack marked = DesktopFavorites.toggled(before);
+        if (!slot.mayPlace(marked) || !ItemStack.matches(before, slot.getItem())) return;
+        runGestureMutation(player, sessions, "favorite", () -> {
+            withMenuNetworkSession(player, sessions, menu, () -> slot.setByPlayer(marked.copy(), before.copy()));
+            if (!ItemStack.matches(marked, slot.getItem())) throw new IllegalStateException("Favorite marker rejected");
+            broadcastGesture(player, sessions);
+        }, () -> withMenuNetworkSession(player, sessions, menu, () -> slot.set(before)));
     }
 
     private static void sortInventory(ServerPlayer player, DesktopSortInventoryPayload payload) {
@@ -2241,7 +2270,8 @@ public final class DesktopContainerSessions {
         List<ItemStack> snapshots = new ArrayList<>();
         IdentityHashMap<Object, Set<Integer>> seen = new IdentityHashMap<>();
         for (Slot slot : sourceSlots) {
-            if (!slot.hasItem() || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot) || slot.isFake() || !slot.mayPickup(player)
+            if (!slot.hasItem() || DesktopFavorites.isFavorite(slot.getItem())
+                || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot) || slot.isFake() || !slot.mayPickup(player)
                 || DesktopItemSourceLocks.isSlotLocked(player, slot)
                 || !DesktopMenuBindings.allowsTargetedQuickMoveSource(sourceMenu, slot)
                 || DesktopMenuBindings.repeatedQuickMoveLimit(sourceMenu, slot, slot.getItem()) <= 0
@@ -2344,7 +2374,7 @@ public final class DesktopContainerSessions {
         ItemStack match = firstSlot.getItem().copy();
         if (payload.target().sessionId() != expectedTargetSession
             || payload.targetKind() == DesktopPackets.QUICK_TARGET_SESSION && expectedTargetSession == sourceSession
-            || match.isEmpty()
+            || match.isEmpty() || DesktopFavorites.isFavorite(match)
             || !player.inventoryMenu.getCarried().isEmpty()) {
             resyncGesture(player, sessions);
             return;
@@ -2814,6 +2844,7 @@ public final class DesktopContainerSessions {
         if (source == null) {
             return;
         }
+        if (DesktopFavorites.isFavorite(source.slot.getItem())) return;
         if (!allowsQuickMoveRouting(source.menu, source.slot, payload.targetKind())) {
             DesktopDebug.trace(
                 "server quick move dropped player={} sourceSession={} sourceSlot={} reason=source-disallows-target",
@@ -3637,7 +3668,7 @@ public final class DesktopContainerSessions {
 
     private static boolean addContextualRecipeSource(ServerPlayer player, Map<PhysicalSlotKey, Slot> sources,
         AbstractContainerMenu menu, Slot slot, Set<PhysicalSlotKey> excluded) {
-        if (DesktopMenuBindings.isVirtualSlot(menu, slot)
+        if (DesktopMenuBindings.isVirtualSlot(menu, slot) || DesktopFavorites.isFavorite(slot.getItem())
             || !com.salts_inventory_update.internal.desktop.ContextualRecipeSources.eligible(player, slot, true)) return false;
         var key = PhysicalSlotKey.of(menu, slot);
         return !excluded.contains(key) && sources.putIfAbsent(key, slot) == null;
@@ -4041,7 +4072,8 @@ public final class DesktopContainerSessions {
                 || !companionTransferAuthorized(player, sessions, session) || !session.stillValid(player)) continue;
             pool.collectForTransfer(session.menu, storage);
         }
-        return recipeSources(pool.slots(), storage);
+        storage.keySet().removeIf(slot -> DesktopFavorites.isFavorite(slot.getItem()));
+        return recipeSources(pool.slots().stream().filter(slot -> !DesktopFavorites.isFavorite(slot.getItem())).toList(), storage);
     }
 
     private static boolean canCraftRecipe(RecipeBookMenu<?, ?> recipeBookMenu, ServerPlayer player, RecipeHolder<?> recipe) {
@@ -4822,6 +4854,10 @@ public final class DesktopContainerSessions {
         ItemStack carriedBefore = player.inventoryMenu.getCarried().copy();
         ItemStack menuCarriedBefore = menu.getCarried().copy();
         ItemStack effectiveCarried = player.hasInfiniteMaterials() ? clientCarried.copy() : player.inventoryMenu.getCarried().copy();
+        if (input == ClickType.QUICK_MOVE && slotIndex >= 0) {
+            Slot source = DesktopMenuBindings.slot(menu, slotIndex);
+            if (source != null && DesktopFavorites.isFavorite(source.getItem())) return;
+        }
         if (DesktopItemSources.shouldRejectClick(player, menu, slotIndex, button, input, effectiveCarried)) {
             DesktopDebug.trace(
                 "server click ignored id={} player={} menu={} slot={} button={} input={} reason=locked-item-source",

@@ -60,8 +60,15 @@ public final class NativeContainerView {
 
     public static void open(Minecraft mc, InventoryDesktopScreen desktop, AbstractContainerScreen<?> screen,
             DesktopInputContext<?, ?> context) {
-        if (mc.player == null || active != null) return;
-        active = new NativeContainerView(desktop, screen, mc.player.containerMenu, context);
+        if (mc.player == null || switching) return;
+        if (active != null) {
+            if (!isActive(mc) || active.desktop != desktop || active.dialogs != null || active.nativePage()) return;
+            retiring = active.presentation;
+            retiringView = active;
+        }
+        // A server-side menu transition replaces the maximized screen. Preserve the
+        // menu from before maximizing, never a retired desktop session.
+        active = new NativeContainerView(desktop, screen, active == null ? mc.player.containerMenu : active.previousMenu, context);
         mc.player.containerMenu = screen.getMenu();
         switching = true;
         try { mc.setScreen(screen); }
@@ -73,10 +80,17 @@ public final class NativeContainerView {
             finally { retiring = null; retiringView = null; }
             throw failure;
         }
-        finally { switching = false; }
+        finally { retiring = null; retiringView = null; switching = false; }
     }
 
     public static boolean isActive(Minecraft mc) { return active != null && mc.screen == active.presentation; }
+
+    /** A mod may switch from the player inventory to a separate, vanilla-owned
+     * equipment menu. Let its slots and buttons use the mod's normal transport. */
+    private boolean nativePage() {
+        return dialogs == null && presentation instanceof AbstractContainerScreen<?> page
+            && page.getMenu() != screen.getMenu();
+    }
     public static boolean owns(Object screen) { return active != null && (active.screen == screen || active.presentation == screen) || retiring != null && retiring == screen; }
 
     /** Player and mount menus may have no registered type. Their ordinary packets
@@ -91,7 +105,7 @@ public final class NativeContainerView {
         if (scope != null && scope.input() != null) return new Input(scope.screen(), scope.input());
         var mc = Minecraft.getInstance();
         var view = retiringView != null ? retiringView : isActive(mc) ? active : null;
-        var input = view != null ? new Input(view.screen, view.context) : null;
+        var input = view != null && !view.nativePage() ? new Input(view.screen, view.context) : null;
         return input != null && input.sessionId() >= 0 ? input : null;
     }
 
@@ -102,8 +116,12 @@ public final class NativeContainerView {
         retiring = view.presentation;
         retiringView = view;
         switching = true;
-        if (mc.player != null) mc.player.containerMenu = view.previousMenu;
         try {
+            if (mc.player != null) {
+                if (view.nativePage() && mc.player.containerMenu == ((AbstractContainerScreen<?>) view.presentation).getMenu())
+                    mc.player.closeContainer();
+                mc.player.containerMenu = view.previousMenu;
+            }
             if (mc.player != null && InventoryDesktopScreen.current(mc) == view.desktop)
                 mc.setScreen(view.desktop.hasTopTabWindows() ? view.desktop : null);
         } finally { retiring = null; retiringView = null; switching = false; }
@@ -166,6 +184,19 @@ public final class NativeContainerView {
             return false;
         }
         if (parent != null && isActive(mc) && active.beginDialog(mc, incoming, parent, false)) return false;
+        // Native inventory tabs may install another server-owned menu (Aether,
+        // Accessories) or return to a new InventoryScreen. Only follow the actual
+        // menu assigned by the client packet listener, never a detached preview.
+        if (isActive(mc) && mc.player != null && active.screen.getMenu() == mc.player.inventoryMenu
+                && incoming instanceof AbstractContainerScreen<?> page
+                && (page.getMenu() == mc.player.inventoryMenu
+                    || page.getMenu().containerId > 0 && page.getMenu() == mc.player.containerMenu)) {
+            retiring = active.presentation;
+            retiringView = active;
+            active.presentation = page;
+            mc.player.containerMenu = page.getMenu();
+            return false;
+        }
         if (incoming != null && isActive(mc)
                 && (!(incoming instanceof AbstractContainerScreen<?> container) || container.getMenu() == active.screen.getMenu())
                 && (incoming == active.screen || com.salts_inventory_update.api.client.desktop.DesktopScreenInterceptors.continuesNativeView(active.screen, incoming))) {
@@ -209,7 +240,7 @@ public final class NativeContainerView {
 
     /** Cancel vanilla prediction and use the existing serialized, server-validated native click. */
     public static boolean click(Minecraft mc, int menuId, int slotId, int button, ClickType input) {
-        if (!isActive(mc) || mc.player == null) return false;
+        if (!isActive(mc) || mc.player == null || active.nativePage()) return false;
         // Local pages use menu 0 for display slots. Those are never player inventory clicks.
         if (active.dialogs != null && menuId == 0) return true;
         if (active.screen.getMenu().containerId != menuId) return false;

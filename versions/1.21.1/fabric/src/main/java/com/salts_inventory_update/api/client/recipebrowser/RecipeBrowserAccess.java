@@ -88,6 +88,10 @@ public interface RecipeBrowserAccess {
     /** Keep a disabled transfer affordance for supported recipes without an open workstation. */
     default boolean supportsTransfer(RecipeBrowserRecipe recipe) { return false; }
 
+    /** Item alternatives for a disabled transfer button without a compatible workstation.
+     * Preserve the indices used by renderRecipeSlotHighlights, including empty cells. */
+    default List<List<ItemStack>> recipeInputAlternatives(RecipeBrowserRecipe recipe) { return List.of(); }
+
     List<RecipeBrowserEntry> craftingStations(RecipeBrowserCategory category);
 
     void renderRecipeCategoryIcon(GuiGraphicsExtractor graphics, RecipeBrowserCategory category, int x, int y);

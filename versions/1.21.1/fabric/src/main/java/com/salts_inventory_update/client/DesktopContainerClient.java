@@ -736,7 +736,13 @@ public final class DesktopContainerClient {
                 SessionAuth auth = sessionAuth(anchorSessionId);
                 if (anchor == null || auth == null || DesktopMenuBindings.isVirtualSlot(menu, anchor)) return null;
                 ItemStack cursor = player.inventoryMenu.getCarried();
-                if (!InventoryDesktopScreen.canCollectFrom(menu, anchor, cursor)) {
+                // A second click on a newly empty slot is a deposit when there is
+                // nothing to collect. Decide after the preceding pickup is confirmed.
+                var desktop = InventoryDesktopScreen.current(Minecraft.getInstance());
+                if (!InventoryDesktopScreen.canCollectFrom(menu, anchor, cursor)
+                        || !cursor.isEmpty() && desktop != null && logicalSources.stream().noneMatch(source ->
+                            desktop.hasPickupAllCandidate(source == DesktopPackets.PLAYER_MENU_SESSION
+                                ? player.inventoryMenu : hostedMenu(source), cursor, source != DesktopPackets.PLAYER_MENU_SESSION))) {
                     return new DesktopClickPayload(CONNECTION.connectionNonce(), mutationId, playerSessionToken,
                         anchorSessionId, auth.token(), auth.stateId(), 0, anchorSlotIndex, button, ClickType.PICKUP.name(), cursor.copy());
                 }
@@ -771,6 +777,25 @@ public final class DesktopContainerClient {
             if (targets == null || source == null) return null;
             return new DesktopSortWindowsPayload(CONNECTION.connectionNonce(), mutationId,
                 playerSessionToken, source.get(0), targets, focusedId, shift);
+        });
+    }
+
+    static boolean canFavorite() {
+        return canSendType(DesktopPackets.DesktopFavoritePayload.TYPE);
+    }
+
+    static boolean toggleFavorite(int sessionId, int index, ItemStack stack) {
+        if (stack.isEmpty() || sessionId < DesktopPackets.PLAYER_MENU_SESSION || !canFavorite()) return false;
+        var expected = stack.copy();
+        return queueMutation("favorite", Set.of(sessionId), id -> {
+            var player = Minecraft.getInstance().player;
+            if (player == null) return null;
+            var menu = sessionId == DesktopPackets.PLAYER_MENU_SESSION ? player.inventoryMenu : hostedMenu(sessionId);
+            Slot slot = menu == null ? null : DesktopMenuBindings.slot(menu, index);
+            SessionAuth auth = sessionAuth(sessionId);
+            if (slot == null || auth == null || !ItemStack.matches(expected, slot.getItem())) return null;
+            return new DesktopPackets.DesktopFavoritePayload(CONNECTION.connectionNonce(), id, playerSessionToken,
+                new DesktopSlotReference(sessionId, auth.token(), auth.stateId(), index));
         });
     }
 
