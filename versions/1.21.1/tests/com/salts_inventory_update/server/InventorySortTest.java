@@ -218,8 +218,8 @@ class InventorySortTest {
         targets.put(upgraded.getSlot(0), upgraded);
         var planned = DesktopContainerSessions.planRecipeHoverClear(player, grid.slots, targets);
         assertNotNull(planned);
-        assertEquals(64, planned.get(ordinary.getSlot(0)).getCount());
-        assertEquals(65, planned.get(upgraded.getSlot(0)).getCount());
+        assertEquals(64, planned.sourceStacks().get(ordinary.getSlot(0)).getCount());
+        assertEquals(65, planned.sourceStacks().get(upgraded.getSlot(0)).getCount());
 
         grid.put(1, Items.DIRT, 64);
         assertNull(DesktopContainerSessions.planRecipeHoverClear(player, grid.slots, targets));
@@ -262,6 +262,51 @@ class InventorySortTest {
         assertTrue(plan.commit());
         assertEquals(64, grid.total());
         assertEquals(36, supply.total());
+    }
+
+    @Test void hoverClearKeepsTheGridAndRestoresEarlierStorageWhenALaterSlotRefuses() {
+        var grid = menu(1).put(0, Items.DIRT, 2);
+        var storage = menu(2).put(0, Items.DIRT, 63);
+        storage.slots.set(1, new Slot(storage.storage, 1, 0, 0) {
+            @Override public void set(ItemStack stack) { /* refused by the backing handler */ }
+        });
+        var targets = new LinkedHashMap<Slot, AbstractContainerMenu>();
+        targets.put(storage.getSlot(0), storage);
+        targets.put(storage.getSlot(1), storage);
+        var planned = DesktopContainerSessions.planRecipeHoverClear(player, grid.slots, targets);
+        assertNotNull(planned);
+        assertThrows(IllegalStateException.class, planned::commit);
+        assertEquals(2, grid.count(Items.DIRT));
+        assertEquals(63, storage.count(Items.DIRT));
+        assertTrue(storage.getSlot(1).getItem().isEmpty());
+    }
+
+    @Test void rejectedHoverReturnStillHasItsItemForTheFallbackSlot() {
+        var target = menu(2);
+        target.slots.set(0, new Slot(target.storage, 0, 0, 0) {
+            @Override public void set(ItemStack stack) { /* no write */ }
+        });
+        var borrowed = new ItemStack(Items.DIRT, 1);
+        DesktopContainerSessions.insertHoverReturn(target, target.getSlot(0), borrowed);
+        assertEquals(1, borrowed.getCount());
+        DesktopContainerSessions.insertHoverReturn(target, target.getSlot(1), borrowed);
+        assertTrue(borrowed.isEmpty());
+        assertEquals(1, target.count(Items.DIRT));
+    }
+
+    @Test void throwingNotificationCannotDuplicateAnAlreadyReturnedItem() {
+        var target = menu(1).put(0, Items.DIRT, 2);
+        target.slots.set(0, new Slot(target.storage, 0, 0, 0) {
+            @Override public void set(ItemStack stack) {
+                super.set(stack);
+                throw new IllegalStateException("notification failed");
+            }
+        });
+        var borrowed = new ItemStack(Items.DIRT, 1);
+        assertThrows(IllegalStateException.class, () ->
+            DesktopContainerSessions.insertHoverReturn(target, target.getSlot(0), borrowed));
+        assertTrue(borrowed.isEmpty());
+        assertEquals(3, target.count(Items.DIRT));
     }
 
     @Test void hoverCancellationCanReturnTheBorrowedItemAboveTheVanillaLimit() {

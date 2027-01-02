@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import java.util.function.ToIntBiFunction;
 
@@ -58,20 +59,27 @@ final class RecipeTransfer {
         Map<Slot, ItemStack> targetStacks() { return targetStacks; }
         boolean committed() { return committed; }
 
-        private void write(Slot slot, ItemStack stack) {
+        private void write(Slot slot, ItemStack stack, BiConsumer<Slot, ItemStack> writer) {
             ItemStack original = originals.get(slot);
             if (ItemStack.matches(original, stack)) return;
             if (!ItemStack.matches(original, slot.getItem())) {
                 throw new IllegalStateException("Recipe transfer callback changed a pending slot");
             }
-            RecipeVariant.write(slot, stack);
+            writer.accept(slot, stack);
+            if (!ItemStack.matches(stack, slot.getItem()))
+                throw new IllegalStateException("Recipe transfer slot refused its planned stack");
         }
 
         boolean commit() {
+            return commit(RecipeVariant::write);
+        }
+
+        /** A native result slot can require removal callbacks instead of a direct assignment. */
+        boolean commit(BiConsumer<Slot, ItemStack> writer) {
             if (committed || !unchanged(originals)) return false;
             try {
-                sourceStacks.forEach(this::write);
-                targetStacks.forEach(this::write);
+                sourceStacks.forEach((slot, stack) -> write(slot, stack, writer));
+                targetStacks.forEach((slot, stack) -> write(slot, stack, writer));
                 verify(sourceStacks);
                 verify(targetStacks);
                 committed = true;

@@ -3225,7 +3225,8 @@ public final class DesktopContainerSessions {
     private static boolean clearRecipeHoverSlots(ServerPlayer player, PlayerSessions sessions, RecipeHover hover, boolean includeOutput) {
         List<Slot> inputs = recipeHoverInputSlots(hover.menu);
         List<Slot> owned = new ArrayList<>(inputs);
-        if (includeOutput && hover.menu instanceof AbstractFurnaceMenu) owned.add(hover.menu.getSlot(2));
+        Slot output = includeOutput && hover.menu instanceof AbstractFurnaceMenu ? hover.menu.getSlot(2) : null;
+        if (output != null) owned.add(output);
         if (owned.stream().allMatch(slot -> slot.getItem().isEmpty())) return true;
         Set<Slot> excluded = new HashSet<>(owned);
         if (hover.menu instanceof AbstractFurnaceMenu) { excluded.add(hover.menu.getSlot(1)); excluded.add(hover.menu.getSlot(2)); }
@@ -3233,36 +3234,37 @@ public final class DesktopContainerSessions {
         contextualRecipeSourcePool(player, sessions, hover.menu, excluded, storage);
         var planned = planRecipeHoverClear(player, owned, storage);
         if (planned == null) return false;
-        Map<Slot, ItemStack> before = new LinkedHashMap<>();
-        for (Slot slot : storage.keySet()) before.put(slot, slot.getItem().copy());
-        for (Slot slot : owned) before.put(slot, slot.getItem().copy());
+        ItemStack[] extracted = {ItemStack.EMPTY};
         return runGestureMutation(player, sessions, "recipe-hover-clear", () -> {
-            for (Slot slot : owned) {
-                ItemStack removed = slot.getItem().copy();
-                withMenuNetworkSession(player, sessions, hover.menu, () -> {
-                    if (hover.menu instanceof AbstractFurnaceMenu && slot.index == 2 && !removed.isEmpty()) {
-                        // remove() accumulates the native extracted count; onTake uses the real
-                        // output stack for item statistics as well as recipe awards and XP.
-                        ItemStack extracted = slot.remove(removed.getCount());
-                        slot.onTake(player, extracted);
-                    } else RecipeVariant.write(slot, ItemStack.EMPTY);
-                });
-            }
-            for (var entry : planned.entrySet()) RecipeVariant.write(entry.getKey(), entry.getValue());
-        }, () -> restoreContextualStacks(before));
+            // Storage accepts its stacks before we remove the furnace result. Only a verified
+            // transfer earns the native result slot's statistics, recipe awards and XP.
+            boolean committed = planned.commit((slot, stack) ->
+                withMenuNetworkSession(player, sessions, storage.getOrDefault(slot, hover.menu), () -> {
+                    if (slot == output) {
+                        ItemStack before = slot.getItem().copy();
+                        extracted[0] = slot.remove(before.getCount());
+                        if (!ItemStack.matches(before, extracted[0]))
+                            throw new IllegalStateException("Furnace output changed during hover clear");
+                    } else RecipeVariant.write(slot, stack);
+                }));
+            if (!committed) throw new IllegalStateException("Recipe hover clear became stale");
+            if (output != null && !extracted[0].isEmpty())
+                withMenuNetworkSession(player, sessions, hover.menu, () -> output.onTake(player, extracted[0]));
+        });
     }
 
     /** Plan all displaced items before clearing any slot. Each destination uses its own menu's storage limit. */
-    static @Nullable Map<Slot, ItemStack> planRecipeHoverClear(ServerPlayer player, List<Slot> owned,
+    static @Nullable Simulation planRecipeHoverClear(ServerPlayer player, List<Slot> owned,
             Map<Slot, AbstractContainerMenu> storage) {
-        Map<Slot, ItemStack> planned = new LinkedHashMap<>();
+        var planned = new Simulation(List.copyOf(storage.keySet()), owned);
         var capacity = returnCapacity(storage);
-        for (Slot slot : storage.keySet()) planned.put(slot, slot.getItem().copy());
         for (Slot slot : owned) {
-            if (slot.getItem().isEmpty()) continue;
+            ItemStack displaced = planned.targetStacks().get(slot);
+            if (displaced.isEmpty()) continue;
             if (!com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot)
                 || !slot.mayPickup(player) || DesktopItemSourceLocks.isSlotLocked(player, slot)) return null;
-            if (!RecipeTransfer.insert(storage.keySet(), planned, slot.getItem().copy(), capacity)) return null;
+            if (!RecipeTransfer.insert(storage.keySet(), planned.sourceStacks(), displaced, capacity)) return null;
+            planned.targetStacks().put(slot, ItemStack.EMPTY);
         }
         return planned;
     }
@@ -3314,7 +3316,8 @@ public final class DesktopContainerSessions {
             });
         List<HoverPlacement> placements = new ArrayList<>();
         List<DesktopPackets.RecipeHoverGhost> ghosts = new ArrayList<>();
-        Map<Slot, ItemStack> before = new LinkedHashMap<>(), planned = new LinkedHashMap<>();
+        var borrowed = java.util.Arrays.stream(assignment).filter(i -> i >= 0).distinct().mapToObj(sources::get).toList();
+        var planned = new Simulation(borrowed, grid);
         for (int r = 0; r < requirements.size(); r++) {
             HoverRequirement requirement = requirements.get(r);
             if (assignment[r] < 0) {
@@ -3322,17 +3325,18 @@ public final class DesktopContainerSessions {
                 if (!example.isEmpty()) ghosts.add(new DesktopPackets.RecipeHoverGhost(requirement.target.index, example));
                 continue;
             }
-            Slot origin = sources.get(assignment[r]); ItemStack item = origin.getItem().copyWithCount(1);
-            before.putIfAbsent(origin, origin.getItem().copy()); before.put(requirement.target, requirement.target.getItem().copy());
-            planned.computeIfAbsent(origin, slot -> slot.getItem().copy()).shrink(1);
-            planned.put(requirement.target, item);
+            Slot origin = sources.get(assignment[r]);
+            ItemStack stock = planned.sourceStacks().get(origin);
+            if (stock.isEmpty() || !planned.targetStacks().get(requirement.target).isEmpty()) return;
+            ItemStack item = stock.copyWithCount(1);
+            stock.shrink(1);
+            planned.targetStacks().put(requirement.target, item);
             placements.add(new HoverPlacement(requirement.target, origin, item, cookingCounter(requirement.target), null));
         }
-        boolean applied = runGestureMutation(player, sessions, "recipe-hover-stage", () -> {
+        boolean applied = runGestureMutation(player, sessions, "recipe-hover-stage", () ->
             withMenuNetworkSession(player, sessions, hover.menu, () -> {
-                for (var entry : planned.entrySet()) RecipeVariant.write(entry.getKey(), entry.getValue());
-            });
-        }, () -> restoreContextualStacks(before));
+                if (!planned.commit()) throw new IllegalStateException("Recipe hover staging became stale");
+            }));
         if (applied) {
             for (HoverPlacement placement : placements) hover.placements.add(new HoverPlacement(placement.target, placement.origin,
                 placement.item, placement.cookingCounter, placement.target.getItem()));
@@ -3348,21 +3352,25 @@ public final class DesktopContainerSessions {
             if (current.isEmpty() || current != placement.stackIdentity || !ItemStack.isSameItemSameComponents(current, placement.item)
                 || placement.cookingCounter >= 0 && cookingCounter(placement.target) != placement.cookingCounter) continue;
             ItemStack returning = placement.target.remove(Math.min(current.getCount(), placement.item.getCount()));
-            placement.target.setChanged();
-            if (returning.isEmpty()) continue;
-            var origin = hoverOriginMenu(player, sessions, placement.origin);
-            if (origin != null) insertHoverReturn(origin, placement.origin, returning);
-            if (!returning.isEmpty()) {
+            try {
+                placement.target.setChanged();
+                if (returning.isEmpty()) continue;
+                var origin = hoverOriginMenu(player, sessions, placement.origin);
+                if (origin != null) insertHoverReturn(origin, placement.origin, returning);
+                if (returning.isEmpty()) continue;
                 Set<Slot> excluded = new HashSet<>(recipeHoverInputSlots(hover.menu));
                 if (hover.menu instanceof AbstractFurnaceMenu) { excluded.add(hover.menu.getSlot(1)); excluded.add(hover.menu.getSlot(2)); }
                 var storage = new LinkedHashMap<Slot, AbstractContainerMenu>();
                 contextualRecipeSourcePool(player, sessions, hover.menu, excluded, storage);
                 for (var entry : storage.entrySet()) {
+                    if (entry.getKey() == placement.origin) continue;
                     insertHoverReturn(entry.getValue(), entry.getKey(), returning);
                     if (returning.isEmpty()) break;
                 }
+            } finally {
+                // A failing destination must not discard a unit already removed from the grid.
+                if (!returning.isEmpty()) player.drop(returning.copy(), false, false);
             }
-            if (!returning.isEmpty()) player.drop(returning.copy(), false, false);
         }
         hover.placements.clear(); hover.ghosts = List.of();
     }
@@ -3381,12 +3389,23 @@ public final class DesktopContainerSessions {
     }
 
     static void insertHoverReturn(AbstractContainerMenu menu, Slot target, ItemStack moving) {
-        if (moving.isEmpty() || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(target) || target.isFake() || !target.mayPlace(moving)) return;
+        if (moving.isEmpty() || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(target) || target.isFake()) return;
         ItemStack present = target.getItem();
         if (!present.isEmpty() && !ItemStack.isSameItemSameComponents(present, moving)) return;
-        int amount = Math.min(moving.getCount(), Math.max(0, slotCapacity(menu, target, moving) - present.getCount()));
+        int before = present.getCount();
+        int amount = Math.min(moving.getCount(), Math.max(0, slotCapacity(menu, target, moving) - before));
         if (amount <= 0) return;
-        RecipeVariant.write(target, moving.copyWithCount(present.getCount() + amount)); moving.shrink(amount);
+        ItemStack proposed = moving.copyWithCount(before + amount);
+        if (!target.mayPlace(proposed) || proposed.getCount() > slotCapacity(menu, target, proposed)) return;
+        try {
+            RecipeVariant.write(target, proposed);
+        } finally {
+            // setByPlayer has no return value. Account only for items the destination actually
+            // retained, even if its notification threw after updating the backing storage.
+            ItemStack after = target.getItem();
+            if (ItemStack.isSameItemSameComponents(after, moving) && after.getCount() > before)
+                moving.shrink(Math.min(amount, after.getCount() - before));
+        }
     }
 
     private static void sendRecipeHoverState(ServerPlayer player, PlayerSessions sessions, RecipeHover hover) {
@@ -3612,10 +3631,6 @@ public final class DesktopContainerSessions {
         if (target.hasItem()) supply.replace(new RecipeVariant(target.getItem()), Long.MAX_VALUE);
         return supply.entrySet().stream().sorted(Map.Entry.comparingByValue(Comparator.reverseOrder()))
             .limit(limit).map(entry -> entry.getKey().withCount(1)).toList();
-    }
-
-    private static void restoreContextualStacks(Map<Slot, ItemStack> originals) {
-        for (var entry : originals.entrySet()) RecipeVariant.write(entry.getKey(), entry.getValue());
     }
 
     private static void prepareCookingRecipe(ServerPlayer player, DesktopPackets.DesktopCookingRecipePayload payload) {
