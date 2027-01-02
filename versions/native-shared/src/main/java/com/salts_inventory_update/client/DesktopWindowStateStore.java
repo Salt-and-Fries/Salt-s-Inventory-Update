@@ -95,6 +95,9 @@ final class DesktopWindowStateStore {
             flush();
             return;
         }
+        // Insertion order is persisted. An edited window is newer than a different
+        // menu previously opened at the same block, even when revisiting an old tier.
+        if (previous != null) windows.remove(key);
         windows.put(key, state);
         trimOldest(windows, MAX_WINDOWS_PER_WORLD);
         changed();
@@ -168,13 +171,13 @@ final class DesktopWindowStateStore {
         String source = groupKey(key);
         var entries = stateFile().worlds.get(world);
         if (entries == null) return Optional.empty();
+        String prefix = source + ":menu:";
+        WindowState last = null;
         for (var entry : entries.entrySet()) {
-            if (source.equals(groupKey(entry.getKey()))) {
-                var state = entry.getValue();
-                return Optional.of(new WindowState(state.x, state.y, 0, 0, state.locked, state.pinMode()));
-            }
+            if (entry.getKey().equals(source) || entry.getKey().startsWith(prefix)) last = entry.getValue();
         }
-        return Optional.empty();
+        return last == null ? Optional.empty()
+            : Optional.of(new WindowState(last.x, last.y, 0, 0, last.locked, last.pinMode()));
     }
 
     boolean grouped(String world, String key) {

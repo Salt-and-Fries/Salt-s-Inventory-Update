@@ -126,6 +126,32 @@ class DesktopWindowStateStoreTest {
     }
 
     @Test
+    void consecutiveUpgradesFollowTheLastMovedMenuAndNeverImportItsGridOrFilters() {
+        var state = store();
+        String source = "source:block:menu:world:1,-2,3";
+        String first = source + ":menu:example:small";
+        String second = source + ":menu:example:large";
+        String next = source + ":menu:example:largest";
+        state.save("world", first, state(12));
+        var moved = state(84);
+        moved.localState = "{filter:1}";
+        state.save("world", second, moved);
+        state.save("world", source + "0:menu:example:small", state(91));
+        state = store();
+        var placement = state.blockPlacement("world", next).orElseThrow();
+        assertEquals(84, placement.x);
+        assertEquals(0, placement.width);
+        assertEquals(0, placement.height);
+        assertEquals("{}", placement.localState);
+        state.save("world", first, new DesktopWindowStateStore.WindowState(46, 10, 210, 91, false, PinMode.UNPINNED));
+        placement = store().blockPlacement("world", next).orElseThrow();
+        assertEquals(46, placement.x);
+        assertFalse(placement.locked);
+        assertEquals(PinMode.UNPINNED, placement.pinMode());
+        assertEquals("{filter:1}", store().load("world", second).orElseThrow().localState);
+    }
+
+    @Test
     void grantKeysExcludeGeometrySuffixAndPreserveDimensionAndMenuNamespaces() {
         for (String source : List.of("block:menu:world:1,-2,3", "chest:minecraft:overworld:1,2,3|1,2,4")) {
             assertEquals(source, DesktopWindowStateStore.rawSourceKey("source:" + source));
