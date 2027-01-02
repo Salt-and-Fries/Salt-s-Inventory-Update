@@ -35,13 +35,7 @@ public abstract class ServerPlaceRecipeInventoryExpansionMixin {
     @Inject(method = "recipeClicked", at = @At("HEAD"), cancellable = true)
     private void salts_inventory_update$protectFavoriteInputs(ServerPlayer player, RecipeHolder<?> recipe,
                                                             boolean maximum, CallbackInfo ci) {
-        if (!InventoryExpansion.isGameplayActive(player)) return;
-        for (int i = 0; i < this.menu.getSize(); i++) {
-            if (this.menu.shouldMoveToInventory(i) && DesktopFavorites.isFavorite(this.menu.getSlot(i).getItem())) {
-                ci.cancel();
-                return;
-            }
-        }
+        if (InventoryExpansion.isGameplayActive(player) && DesktopFavorites.hasProtectedInput(this.menu)) ci.cancel();
     }
 
     @Inject(method = "moveItemToGrid", at = @At("HEAD"), cancellable = true)

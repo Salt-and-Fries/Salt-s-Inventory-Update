@@ -793,7 +793,12 @@ public final class DesktopContainerClient {
             var menu = sessionId == DesktopPackets.PLAYER_MENU_SESSION ? player.inventoryMenu : hostedMenu(sessionId);
             Slot slot = menu == null ? null : DesktopMenuBindings.slot(menu, index);
             SessionAuth auth = sessionAuth(sessionId);
-            if (slot == null || auth == null || !ItemStack.matches(expected, slot.getItem())) return null;
+            if (slot == null || auth == null) return null;
+            // Two clicks can be queued against the same pre-acknowledgement stack.
+            // Only the marker itself may have changed between them.
+            var actual = slot.getItem();
+            if (!ItemStack.matches(expected, actual)
+                    && !ItemStack.matches(com.salts_inventory_update.internal.desktop.DesktopFavorites.toggled(expected), actual)) return null;
             return new DesktopPackets.DesktopFavoritePayload(CONNECTION.connectionNonce(), id, playerSessionToken,
                 new DesktopSlotReference(sessionId, auth.token(), auth.stateId(), index));
         });

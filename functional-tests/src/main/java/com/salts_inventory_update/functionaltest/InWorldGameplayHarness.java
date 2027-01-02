@@ -4452,6 +4452,13 @@ public final class InWorldGameplayHarness {
             mtSync();
             return null;
         }), () -> taskDone() && mc.player.getInventory().getItem(16).getCount() == 7, () -> {}, 5);
+        add("favorites-rapid-retoggle", () -> {
+            clickWindowControl(windowKind("INVENTORY"), "FAVORITE");
+            pickPlayer(16);
+            pickPlayer(16);
+            clickWindowControl(windowKind("INVENTORY"), "FAVORITE");
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> check("favorites-two-clicks-cancel",
+            ItemStack.matches(mc.player.getInventory().getItem(16), new ItemStack(Items.DIAMOND, 7)) && carried() == 0), 6);
         add("favorites-mark", () -> {
             clickWindowControl(windowKind("INVENTORY"), "FAVORITE");
             pickPlayer(16);
@@ -46417,6 +46424,22 @@ public final class InWorldGameplayHarness {
                 var point = slotPoint(tableId[0], 0, barrel ? windowSession(tableId[0]) : windowKind("CHARACTER"));
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
             }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+            int[] favoriteSlot = {-1};
+            add(label + "-favorite-storage", () -> {
+                var menu = currentSession().menu();
+                for (int j = 0; j < (int)call(menu, "getNumberOfStorageInventorySlots"); j++) {
+                    if (menu.getSlot(j).getItem().is(Items.OAK_PLANKS)) {
+                        favoriteSlot[0] = j;
+                        break;
+                    }
+                }
+                check(label + "-storage-planks", favoriteSlot[0] >= 0);
+                clickControl("FAVORITE");
+                clickSlot(favoriteSlot[0], left());
+                clickControl("FAVORITE");
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                && marked(currentSession().menu().getSlot(favoriteSlot[0]).getItem()),
+                () -> capture(label + "-favorite"), 10);
             add(label + "-craft-check", () -> server(() -> {
                 var menu = serverMenu();
                 int total = 0;
@@ -47862,7 +47885,7 @@ public final class InWorldGameplayHarness {
 
     /** Two carried planks plus one in an open chest leave only the fourth cell short.
      * The protected stack in the next cell must not contribute. */
-    private static void hoverShortRecipe() {
+    private static void hoverBlockedRecipe(boolean protectedGrid) {
         var window = windowKind("JEI");
         var category = call(screen(), "selectedRecipeBrowserCategory", window);
         var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
@@ -47875,10 +47898,12 @@ public final class InWorldGameplayHarness {
             double y = number(rect, "y") + number(rect, "height") / 2.0;
             var hit = recipeTransferHit(window, x, y);
             var availability = call(hit, "availability");
-            var expected = List.of(plan.requirements().get(3).inputIndex());
-            check("recipe-transfer-short-by-one", Boolean.FALSE.equals(call(availability, "craftable"))
+            var expected = protectedGrid ? List.of() : List.of(plan.requirements().get(3).inputIndex());
+            check(protectedGrid ? "recipe-transfer-favorite-in-grid" : "recipe-transfer-short-by-one",
+                Boolean.FALSE.equals(call(availability, "craftable"))
+                && protectedGrid == (boolean) call(availability, "protectedGrid")
                 && expected.equals(call(availability, "missingInputIndexes")));
-            check("recipe-transfer-without-workstation-preview",
+            if (!protectedGrid) check("recipe-transfer-without-workstation-preview",
                 expected.equals(call(screen(), "missingWithoutWorkstation", access, card)));
             hudPointerAt(x, y);
             return;
@@ -47906,7 +47931,7 @@ public final class InWorldGameplayHarness {
                 () -> check("recipe-transfer-two-open-menus", currentSession().menu() instanceof net.minecraft.world.inventory.CraftingMenu), 10);
         add("recipe-transfer-mixed-browser", InWorldGameplayHarness::showTableRecipe,
             () -> windowKind("JEI") != null, () -> {}, 8);
-        add("recipe-transfer-hover-short", InWorldGameplayHarness::hoverShortRecipe,
+        add("recipe-transfer-hover-short", () -> hoverBlockedRecipe(false),
             () -> true, () -> capture("recipe-transfer-one-missing"), 12);
         add("recipe-transfer-replenish", () -> server(() -> {
             Container chest = (Container) serverLevel().getBlockEntity(origin.east());
@@ -47916,6 +47941,20 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && sessions().stream().anyMatch(s -> s.menu() instanceof net.minecraft.world.inventory.ChestMenu
                 && s.menu().getSlot(0).getItem().getCount() == 14),
             () -> capture("recipe-transfer-restocked"), 10);
+        add("recipe-transfer-protect-unused-cell", () -> server(() -> {
+            var grid = serverMenu();
+            grid.getSlot(9).set((ItemStack) call(ClassFor("com.salts_inventory_update.internal.desktop.DesktopFavorites"),
+                "toggled", new ItemStack(Items.DIRT)));
+            grid.broadcastFullState();
+            return null;
+        }), () -> taskDone() && marked(currentSession().menu().getSlot(9).getItem()), () -> hoverBlockedRecipe(true), 8);
+        add("recipe-transfer-protected-preview", () -> {}, () -> true, () -> capture("recipe-transfer-protected-grid"), 8);
+        add("recipe-transfer-free-grid", () -> server(() -> {
+            var grid = serverMenu();
+            grid.getSlot(9).set(ItemStack.EMPTY);
+            grid.broadcastFullState();
+            return null;
+        }), () -> taskDone() && !currentSession().menu().getSlot(9).hasItem(), () -> {}, 8);
         for (int batches : List.of(1, 2, 4)) {
             String name = "recipe-transfer-" + (batches == 1 ? "mixed" : batches == 2 ? "repeat" : "maximum");
             add(name, () -> recipeTransferButton(name + "-button", batches == 4),

@@ -1,6 +1,7 @@
 package com.salts_inventory_update.internal.desktop;
 
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.inventory.RecipeBookMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
@@ -14,6 +15,14 @@ public final class DesktopFavorites {
     public static boolean isFavorite(ItemStack stack) {
         var data = stack.get(DataComponents.CUSTOM_DATA);
         return !stack.isEmpty() && data != null && data.contains(KEY);
+    }
+
+    /** Book placement first clears the entire grid, including unused cells around a small recipe. */
+    public static boolean hasProtectedInput(RecipeBookMenu<?, ?> menu) {
+        for (int i = 0; i < menu.getSize(); i++) {
+            if (menu.shouldMoveToInventory(i) && isFavorite(menu.getSlot(i).getItem())) return true;
+        }
+        return false;
     }
 
     public static ItemStack toggled(ItemStack source) {

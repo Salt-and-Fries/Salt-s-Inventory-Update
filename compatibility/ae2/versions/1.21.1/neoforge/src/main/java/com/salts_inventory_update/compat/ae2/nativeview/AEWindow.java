@@ -721,7 +721,6 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         if (nativeSlots) {
             content.extractDesktopRealSlots(com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor.wrap(context.nativeGraphics()), external,
                     context.state().mouseX, context.state().mouseY, slot -> gestureAppearance(context, slot));
-            if (!context.slotSearchActive()) return;
         }
         for (int id = 0; id < context.model().slots.size(); id++) {
             var slot = context.model().slots.get(id);

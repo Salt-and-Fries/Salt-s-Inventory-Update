@@ -14790,7 +14790,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private JeiRecipeTransferAvailability jeiRecipeTransferAvailability(JeiRecipeTransferTarget target) {
         var nativeAction = target.plan().nativeAction();
-        if (nativeAction != null) return new JeiRecipeTransferAvailability(nativeAction.enabled(), List.of());
+        if (nativeAction != null) return new JeiRecipeTransferAvailability(nativeAction.enabled(), List.of(), false);
         List<ItemStack> available = this.jeiTransferAvailableStacks(target);
         boolean crafting = target.menu() instanceof InventoryMenu || target.menu() instanceof CraftingMenu;
         if (crafting) available.removeIf(stack -> !contextualUsable(stack));
@@ -14799,7 +14799,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             var indexes = target.plan().requirements().stream().map(slot -> slot.inputIndex()).toList();
             missing = this.refineCraftingPreview(target.recipe(), available, indexes, missing);
         }
-        return new JeiRecipeTransferAvailability(missing.isEmpty(), missing);
+        boolean protectedGrid = target.menu() instanceof RecipeBookMenu<?, ?> book
+            ? DesktopFavorites.hasProtectedInput(book)
+            : target.plan().recipeSlotIds().stream().anyMatch(index -> index >= 0 && index < target.menu().slots.size()
+                && DesktopFavorites.isFavorite(target.menu().getSlot(index).getItem()));
+        return new JeiRecipeTransferAvailability(missing.isEmpty() && !protectedGrid, missing, protectedGrid);
     }
 
     // A browser may display a representative stack rather than all component variants.
@@ -18878,7 +18882,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     }
                 }
                 if (transferHit.availability().craftable()) tooltip.add(Component.literal("Shift to move maximum"));
-                if (!transferHit.availability().craftable()) {
+                if (transferHit.availability().protectedGrid()) {
+                    tooltip.add(Component.literal("Move favorited items out of the grid").withStyle(ChatFormatting.RED));
+                }
+                if (!transferHit.availability().missingInputIndexes().isEmpty()) {
                     tooltip.add(Component.literal("Missing ingredients").withStyle(ChatFormatting.RED));
                 }
                 this.transferTooltip(graphics, transferHit.placement(), tooltip, mouseX, mouseY);
@@ -20038,7 +20045,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private record JeiRecipeTransferTarget(int sessionId, AbstractContainerMenu menu, RecipeBrowserRecipe recipe, RecipeBrowserTransferPlan plan) {
     }
 
-    private record JeiRecipeTransferAvailability(boolean craftable, List<Integer> missingInputIndexes) {
+    private record JeiRecipeTransferAvailability(boolean craftable, List<Integer> missingInputIndexes, boolean protectedGrid) {
         private JeiRecipeTransferAvailability {
             missingInputIndexes = List.copyOf(missingInputIndexes);
         }
