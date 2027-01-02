@@ -125,7 +125,7 @@ final class DesktopSlotGesturesTest {
         InventoryDesktopScreen screen = screen(32);
         TestMenu menu = new TestMenu(5);
         press(screen, hit(menu, 0));
-        Object drag = nested("DragDistribution", leftButton(), AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE);
+        Object drag = immediateDrag(AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE);
         for (int i = 0; i < 5; i++) invoke(drag, "add", hit(menu, i));
         set(screen, "dragDistribution", drag);
 
@@ -202,7 +202,7 @@ final class DesktopSlotGesturesTest {
         var menu = new TestMenu(type, 2, 128);
         menu.getSlot(0).set(new ItemStack(Items.DIRT, 63));
         menu.getSlot(1).set(new ItemStack(Items.DIRT, 64));
-        var drag = nested("DragDistribution", leftButton(), AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE);
+        var drag = immediateDrag(AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE);
         for (int i = 0; i < 2; i++) invoke(drag, "add", hit(menu, i));
         set(screen, "dragDistribution", drag);
         var first = invoke(screen, "dragSlotPreview", menu.getSlot(0));
@@ -229,7 +229,7 @@ final class DesktopSlotGesturesTest {
         var menu = new TestMenu(type, 4);
         menu.getSlot(0).set(new ItemStack(Items.DIRT, 63));
         menu.getSlot(3).set(new ItemStack(Items.DIRT, 64));
-        Object drag = nested("DragDistribution", leftButton(), AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE);
+        Object drag = immediateDrag(AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE);
         for (int i = 0; i < 4; i++) invoke(drag, "add", hit(menu, i));
         set(screen, "dragDistribution", drag);
         var targets = (List<?>) invoke(screen, "previewDragTargets", drag);
@@ -248,7 +248,7 @@ final class DesktopSlotGesturesTest {
     void emptyCursorCancelsPlacementAndDrag() throws Exception {
         InventoryDesktopScreen screen = screen(2);
         press(screen, hit(new TestMenu(1), 0));
-        set(screen, "dragDistribution", nested("DragDistribution", leftButton(), AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE));
+        set(screen, "dragDistribution", immediateDrag(AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE));
         screen.setSharedCarried(ItemStack.EMPTY);
         assertNull(get(screen, "pendingSlotClick"));
         assertNull(get(screen, "dragDistribution"));
@@ -283,7 +283,7 @@ final class DesktopSlotGesturesTest {
     void cloneDragCanStillFillMoreSlotsThanTheCursorCount() throws Exception {
         InventoryDesktopScreen screen = screen(1);
         TestMenu menu = new TestMenu(5);
-        Object drag = nested("DragDistribution", leftButton(), AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE);
+        Object drag = immediateDrag(AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE);
         for (int i = 0; i < 5; i++) invoke(drag, "add", hit(menu, i));
         List<?> targets = (List<?>) invoke(screen, "previewDragTargets", drag);
         assertEquals(5, targets.size());
@@ -398,7 +398,7 @@ final class DesktopSlotGesturesTest {
         Object first = nested("SlotHit", almostFull.slots.get(0), 0, 0, 0, almostFull, 5);
         Object second = nested("SlotHit", empty.slots.get(0), 0, 0, 0, empty, 6);
         Object wrong = nested("SlotHit", incompatible.slots.get(0), 0, 0, 0, incompatible, 7);
-        Object drag = nested("DragDistribution", leftButton(), AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE);
+        Object drag = immediateDrag(AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE);
         for (Object hit : List.of(first, second, wrong, first, second)) invoke(drag, "add", hit);
         set(screen, "dragDistribution", drag);
         List<?> targets = (List<?>) invoke(screen, "previewDragTargets", drag);
@@ -433,7 +433,7 @@ final class DesktopSlotGesturesTest {
         Object start = hit(first, 0);
         Object repeated = nested("SlotHit", alias, 1, 18, 0, second, 6);
         Object end = hit(first, 1);
-        Object drag = nested("DragDistribution", leftButton(), AbstractContainerMenu.QUICKCRAFT_TYPE_GREEDY);
+        Object drag = immediateDrag(AbstractContainerMenu.QUICKCRAFT_TYPE_GREEDY);
         invoke(drag, "add", start);
         invoke(drag, "add", repeated);
         assertEquals(1, invoke(drag, "size"));
@@ -445,11 +445,52 @@ final class DesktopSlotGesturesTest {
     }
 
     @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void deferredDragChoosesTheFirstWritableViewWithoutLosingTheNextCell(boolean firstWritable) throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(MOUSE_1211);
+        var screen = screen(0);
+        var first = new TestMenu(1);
+        var second = new TestMenu(2);
+        var storage = first.getSlot(0).container;
+        first.slots.set(0, new Slot(storage, 0, 0, 0) {
+            @Override public boolean mayPlace(ItemStack stack) { return firstWritable; }
+        });
+        second.slots.set(0, new Slot(storage, 0, 0, 0));
+        Object start = window(screen, first, 5, 10).get(0);
+        var other = window(screen, second, 6, 100);
+        Field inFlight = DesktopContainerClient.class.getDeclaredField("inFlightMutation");
+        inFlight.setAccessible(true);
+        Object previous = inFlight.get(null);
+        try {
+            inFlight.set(null, HeadlessFixtures.uninitialized(inFlight.getType()));
+            press(screen, start);
+            hover(screen, other.get(0), 2.0);
+            assertNotNull(get(screen, "dragDistribution"));
+            assertNull(invoke(screen, "activeDragPreview"));
+            screen.setSharedCarried(new ItemStack(Items.DIRT, 2));
+        } finally {
+            inFlight.set(null, previous);
+        }
+        // The pickup reply arrived between the alias and the next distinct cell.
+        hover(screen, other.get(1), 2.0);
+        Object drag = get(screen, "dragDistribution");
+        assertEquals(List.of(start, other.get(0), other.get(1)), invoke(drag, "slots"));
+        var targets = (List<?>) invoke(screen, "previewDragTargets", drag);
+        assertEquals(List.of(firstWritable ? start : other.get(0), other.get(1)), targets);
+        assertNotNull(invoke(screen, "dragSlotPreview", firstWritable ? first.getSlot(0) : second.getSlot(0)));
+        assertNull(invoke(screen, "dragSlotPreview", firstWritable ? second.getSlot(0) : first.getSlot(0)));
+        assertNotNull(invoke(screen, "dragSlotPreview", second.getSlot(1)));
+        assertEquals(0, invoke(screen, "dragPreviewRemaining", drag, targets));
+        assertTrue(storage.getItem(0).isEmpty());
+        assertTrue(second.getSlot(1).getItem().isEmpty());
+    }
+
+    @ParameterizedTest
     @ValueSource(ints = {2, 3, 7, 17, 32, 63, 64})
     void asynchronousCursorReductionAcrossDifferentMenusNeverOverAllocates(int count) throws Exception {
         InventoryDesktopScreen screen = screen(64);
         TestMenu first = new TestMenu(1), second = new TestMenu(1), third = new TestMenu(1);
-        Object drag = nested("DragDistribution", leftButton(), AbstractContainerMenu.QUICKCRAFT_TYPE_GREEDY);
+        Object drag = immediateDrag(AbstractContainerMenu.QUICKCRAFT_TYPE_GREEDY);
         for (Object hit : List.of(nested("SlotHit", first.slots.get(0), 0, 0, 0, first, 5),
                                  nested("SlotHit", second.slots.get(0), 0, 0, 0, second, 6),
                                  nested("SlotHit", third.slots.get(0), 0, 0, 0, third, 7))) invoke(drag, "add", hit);
@@ -680,6 +721,11 @@ final class DesktopSlotGesturesTest {
 
     private static Object hit(TestMenu menu, int index) throws Exception {
         return nested("SlotHit", menu.slots.get(index), index, 0, 0, menu, 5);
+    }
+
+    private static Object immediateDrag(int quickCraftType) throws Exception {
+        return MOUSE_1211 ? nested("DragDistribution", leftButton(), quickCraftType, false)
+            : nested("DragDistribution", leftButton(), quickCraftType);
     }
 
     private static Object nested(String name, Object... args) throws Exception {

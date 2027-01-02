@@ -4557,8 +4557,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private boolean canTrackDragTo(SlotHit hit) {
+        if (hit.sessionId() == LEGACY_MENU_SESSION && this.pendingSlotClick != null && this.pendingSlotClick.queueEpoch() >= 0)
+            return false;
         return this.trackDeferredDrag()
-            ? hit.sessionId() != LEGACY_MENU_SESSION && canDragDistributeTo(this.player(), hit.menu(), hit.slot(), null)
+            ? canDragDistributeTo(this.player(), hit.menu(), hit.slot(), null)
             : this.canDragDistributeTo(hit);
     }
 
@@ -4588,7 +4590,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (SlotKey.of(hit).equals(SlotKey.of(pending.hit()))) {
                 return;
             }
-            drag = new DragDistribution(pending.button(), pending.quickCraftType());
+            drag = new DragDistribution(pending.button(), pending.quickCraftType(), pending.queueEpoch() >= 0);
             if (this.canTrackDragTo(pending.hit())) {
                 drag.add(pending.hit());
             }
@@ -4654,11 +4656,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.lastClickedSlotKey = null;
             // Use the same dispatch-time resolution whether the preceding reply arrived
             // before or after release. Filtering an empty cursor here would lose the press.
-            boolean deferred = pending.queueEpoch() >= 0;
-            List<SlotHit> targets = deferred ? drag.slots() : this.previewDragTargets(drag);
+            List<SlotHit> targets = drag.deferred ? drag.slots() : this.previewDragTargets(drag);
             DesktopDebug.trace("client pending complete drag desktop={} dragSlots={} validTargets={} carried={}", this.desktopId, drag.size(), targets.size(), this.sharedCarried);
             if (!targets.isEmpty()) {
-                this.applyDragDistribution(drag, targets, deferred ? pending : null);
+                this.applyDragDistribution(drag, targets, drag.deferred ? pending : null);
             }
             return;
         }
@@ -4707,7 +4708,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return true;
         }
 
-        return this.trackDeferredDrag() || this.sharedCarried.getCount() > drag.size();
+        // A reply can arrive mid-drag. Previously captured routes may still overlap or reject
+        // the confirmed item, so their raw count cannot limit further pointer movement.
+        return drag.deferred || this.sharedCarried.getCount() > drag.size();
     }
 
     private void applyDragDistribution(DragDistribution drag, List<SlotHit> slots, @Nullable PendingSlotClick deferred) {
@@ -4786,22 +4789,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private @Nullable DragSlotPreview dragSlotPreview(Slot slot) {
         DragDistribution drag = this.activeDragPreview();
-        if (drag == null) {
-            return null;
-        }
-
-        SlotHit hit = drag.hitFor(slot);
-        if (hit == null || !this.canDragDistributeTo(hit)) {
-            return null;
-        }
-
+        if (drag == null || !drag.containsSlot(slot)) return null;
         List<SlotHit> targets = this.previewDragTargets(drag);
-        if (!targets.contains(hit)) {
-            return null;
+        for (SlotHit hit : targets) {
+            if (hit.slot() == slot) {
+                int remaining = this.dragPreviewRemainingBefore(drag, targets, hit);
+                return this.dragSlotPreview(hit, drag.quickCraftType(), targets.size(), remaining);
+            }
         }
-
-        int remaining = this.dragPreviewRemainingBefore(drag, targets, hit);
-        return this.dragSlotPreview(hit, drag.quickCraftType(), targets.size(), remaining);
+        return null;
     }
 
     private @Nullable DragDistribution activeDragPreview() {
@@ -4815,8 +4811,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private List<SlotHit> previewDragTargets(DragDistribution drag) {
         List<SlotHit> targets = new ArrayList<>();
+        Set<PhysicalSlotKey> visited = drag.deferred ? new HashSet<>() : null;
         for (SlotHit hit : drag.slots()) {
-            if (this.canDragDistributeTo(hit)) {
+            if (this.canDragDistributeTo(hit)
+                    && (visited == null || visited.add(PhysicalSlotKey.of(hit.menu(), hit.slot())))) {
                 targets.add(hit);
                 if (drag.quickCraftType() != AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE
                     && targets.size() >= this.sharedCarried.getCount()) {
@@ -19799,12 +19797,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private static final class DragDistribution {
         private final int button;
         private final int quickCraftType;
+        private final boolean deferred;
         private final LinkedHashMap<SlotKey, SlotHit> slots = new LinkedHashMap<>();
         private final Set<PhysicalSlotKey> visited = new HashSet<>();
 
-        private DragDistribution(int button, int quickCraftType) {
+        private DragDistribution(int button, int quickCraftType, boolean deferred) {
             this.button = button;
             this.quickCraftType = quickCraftType;
+            this.deferred = deferred;
         }
 
         private int button() {
@@ -19817,26 +19817,24 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         private void add(SlotHit hit) {
             SlotKey key = SlotKey.of(hit);
-            // Retain the first route to each storage cell. A second window may wrap the
-            // same inventory with different menu and slot IDs.
+            // Different views of one cell can have different placement rules. Until the
+            // cursor is confirmed, retain each logical route for preview and dispatch.
             if (this.slots.size() < DesktopPackets.MAX_GESTURE_SLOTS && !this.slots.containsKey(key)
-                    && this.visited.add(PhysicalSlotKey.of(hit.menu(), hit.slot()))) {
+                    && (this.deferred || this.visited.add(PhysicalSlotKey.of(hit.menu(), hit.slot())))) {
                 this.slots.put(key, hit);
             }
         }
 
         private boolean contains(SlotHit hit) {
-            return this.slots.containsKey(SlotKey.of(hit)) || this.visited.contains(PhysicalSlotKey.of(hit.menu(), hit.slot()));
+            return this.slots.containsKey(SlotKey.of(hit))
+                || !this.deferred && this.visited.contains(PhysicalSlotKey.of(hit.menu(), hit.slot()));
         }
 
-        private @Nullable SlotHit hitFor(Slot slot) {
+        private boolean containsSlot(Slot slot) {
             for (SlotHit hit : this.slots.values()) {
-                if (hit.slot() == slot) {
-                    return hit;
-                }
+                if (hit.slot() == slot) return true;
             }
-
-            return null;
+            return false;
         }
 
         private int size() {

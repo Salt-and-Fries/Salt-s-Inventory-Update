@@ -3376,10 +3376,10 @@ public final class DesktopContainerSessions {
         ItemStack current = placement.target.getItem();
         if (current.isEmpty() || current != placement.stackIdentity || !ItemStack.isSameItemSameComponents(current, placement.item)
             || placement.cookingCounter >= 0 && cookingCounter(placement.target) != placement.cookingCounter) return;
-        ItemStack returning = placement.target.remove(Math.min(current.getCount(), placement.item.getCount()));
+        ItemStack returning = withdrawHoverIngredient(placement, current.getCount(), cleanup);
+        if (returning.isEmpty()) return;
         try {
             cleanup.attempt(placement.target::setChanged);
-            if (returning.isEmpty()) return;
             cleanup.attempt(() -> {
                 var origin = hoverOriginMenu(player, sessions, placement.origin);
                 if (origin != null) withMenuNetworkSession(player, sessions, origin,
@@ -3400,6 +3400,25 @@ public final class DesktopContainerSessions {
             // A failing destination must not discard a unit already removed from the grid.
             if (!returning.isEmpty()) player.drop(returning.copy(), false, false);
         }
+    }
+
+    private static ItemStack withdrawHoverIngredient(HoverPlacement placement, int before, SessionCleanup cleanup) {
+        int requested = Math.min(before, placement.item.getCount());
+        ItemStack[] removed = {ItemStack.EMPTY};
+        cleanup.attempt(() -> removed[0] = placement.target.remove(requested));
+
+        // A crafting grid calls slotsChanged after splitting the stack but before returning it.
+        // Use the actual decrease even when a slot throws or misreports its extraction.
+        ItemStack after = placement.target.getItem();
+        if (!after.isEmpty() && !ItemStack.isSameItemSameComponents(after, placement.item)) {
+            // A replacement is not proof of removal. Only accept a real matching return.
+            return ItemStack.isSameItemSameComponents(removed[0], placement.item)
+                ? removed[0].copyWithCount(Math.min(requested, removed[0].getCount())) : ItemStack.EMPTY;
+        }
+        int lost = Math.min(requested, before - after.getCount());
+        if (removed[0] != after && lost == removed[0].getCount() && ItemStack.isSameItemSameComponents(removed[0], placement.item))
+            return removed[0];
+        return lost > 0 ? placement.item.copyWithCount(lost) : ItemStack.EMPTY;
     }
 
     private static @Nullable AbstractContainerMenu hoverOriginMenu(ServerPlayer player, PlayerSessions sessions, Slot origin) {

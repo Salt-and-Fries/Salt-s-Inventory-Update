@@ -340,6 +340,103 @@ class InventorySortTest {
         assertEquals(0, player.getInventory().countItem(Items.DIRT));
     }
 
+    @Test void failedHoverRemovalLeavesUntouchedItemsInGridAndContinuesCleanup() {
+        var grid = menu(2).put(0, Items.DIRT, 1).put(1, Items.SAND, 1);
+        var origin = menu(2);
+        grid.slots.set(0, new Slot(grid.storage, 0, 0, 0) {
+            @Override public ItemStack remove(int amount) { throw new IllegalStateException("blocked"); }
+        });
+        var failure = assertThrows(InvocationTargetException.class, () -> restoreBorrowedGrid(grid, origin)).getCause();
+        assertEquals("blocked", failure.getMessage());
+        assertEquals(1, grid.count(Items.DIRT));
+        assertEquals(0, origin.count(Items.DIRT));
+        assertEquals(0, player.getInventory().countItem(Items.DIRT));
+        assertEquals(0, grid.count(Items.SAND));
+        assertEquals(1, origin.count(Items.SAND));
+    }
+
+    @Test void failedCraftingNotificationReturnsAlreadyRemovedHoverIngredientWithComponents() {
+        var grid = new SortWindowsTest.TestMenu(1) {
+            @Override public void slotsChanged(net.minecraft.world.Container container) {
+                if (container.isEmpty()) throw new IllegalStateException("crafting update");
+            }
+        };
+        var input = new TransientCraftingContainer(grid, 1, 1);
+        var borrowed = new ItemStack(Items.DIRT);
+        borrowed.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Borrowed"));
+        input.setItem(0, borrowed.copy());
+        grid.slots.set(0, new Slot(input, 0, 0, 0));
+        var origin = menu(1);
+        var failure = assertThrows(InvocationTargetException.class, () -> restoreBorrowedGrid(grid, origin)).getCause();
+        assertEquals("crafting update", failure.getMessage());
+        assertTrue(input.isEmpty());
+        assertTrue(ItemStack.matches(borrowed, origin.getSlot(0).getItem()));
+        assertEquals(0, player.getInventory().countItem(Items.DIRT));
+    }
+
+    @Test void partialHoverRemovalFailureReturnsOnlyTheObservedDecrease() {
+        var grid = menu(1).put(0, Items.DIRT, 3);
+        var origin = menu(1);
+        grid.slots.set(0, new Slot(grid.storage, 0, 0, 0) {
+            @Override public ItemStack remove(int amount) {
+                super.remove(1);
+                throw new IllegalStateException("partial");
+            }
+        });
+        var failure = assertThrows(InvocationTargetException.class, () -> restoreBorrowedGrid(grid, origin)).getCause();
+        assertEquals("partial", failure.getMessage());
+        assertEquals(2, grid.count(Items.DIRT));
+        assertEquals(1, origin.count(Items.DIRT));
+        assertEquals(0, player.getInventory().countItem(Items.DIRT));
+    }
+
+    @Test void hoverRemovalAccountsForActualGridChangesEvenWhenSlotsMisreportThem() throws Exception {
+        var grid = menu(3).put(0, Items.DIRT, 1).put(1, Items.SAND, 1).put(2, Items.GRAVEL, 2);
+        var origin = menu(3);
+        grid.slots.set(0, new Slot(grid.storage, 0, 0, 0) {
+            @Override public ItemStack remove(int amount) {
+                super.remove(amount);
+                return ItemStack.EMPTY;
+            }
+        });
+        grid.slots.set(1, new Slot(grid.storage, 1, 0, 0) {
+            @Override public ItemStack remove(int amount) { return getItem().copy(); }
+        });
+        grid.slots.set(2, new Slot(grid.storage, 2, 0, 0) {
+            @Override public ItemStack remove(int amount) {
+                super.remove(1);
+                return getItem(); // a live reference to the remaining stack
+            }
+        });
+        restoreBorrowedGrid(grid, origin);
+        assertEquals(0, grid.count(Items.DIRT));
+        assertEquals(1, origin.count(Items.DIRT));
+        assertEquals(1, grid.count(Items.SAND));
+        assertEquals(0, origin.count(Items.SAND));
+        assertEquals(0, player.getInventory().countItem(Items.SAND));
+        assertEquals(1, grid.count(Items.GRAVEL));
+        assertEquals(1, origin.count(Items.GRAVEL));
+    }
+
+    @Test void hoverRemovalNeverInfersBorrowedUnitsFromAReplacedStack() throws Exception {
+        var grid = menu(2).put(0, Items.DIRT, 1).put(1, Items.SAND, 1);
+        var origin = menu(2);
+        for (int i = 0; i < 2; i++) {
+            grid.slots.set(i, new Slot(grid.storage, i, 0, 0) {
+                @Override public ItemStack remove(int amount) {
+                    ItemStack removed = super.remove(amount);
+                    set(new ItemStack(Items.GRAVEL));
+                    return getContainerSlot() == 0 ? ItemStack.EMPTY : removed;
+                }
+            });
+        }
+        restoreBorrowedGrid(grid, origin);
+        assertEquals(2, grid.count(Items.GRAVEL));
+        assertEquals(0, origin.count(Items.DIRT));
+        assertEquals(1, origin.count(Items.SAND));
+        assertEquals(0, player.getInventory().countItem(Items.DIRT));
+    }
+
     @Test void failingHoverNotificationsStillReturnEveryUnitAndReportTheFailures() {
         var grid = menu(3).put(0, Items.DIRT, 1).put(1, Items.SAND, 1).put(2, Items.GRAVEL, 1);
         var origin = menu(3);
