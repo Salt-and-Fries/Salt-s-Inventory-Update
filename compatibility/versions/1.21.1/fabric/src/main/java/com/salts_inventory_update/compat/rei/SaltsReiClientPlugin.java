@@ -14,6 +14,7 @@ public final class SaltsReiClientPlugin implements REIClientPlugin {
 
     @Override
     public void registerEntries(EntryRegistry registry) {
+        this.access.invalidateWidgets();
         RecipeBrowserBridge.install(this.access);
     }
 

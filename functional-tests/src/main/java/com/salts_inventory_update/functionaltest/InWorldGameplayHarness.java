@@ -3100,6 +3100,20 @@ public final class InWorldGameplayHarness {
                 check("links-vanilla-distinct", sessions().size() == 3 && sessions().stream()
                     .anyMatch(s -> s.menu() instanceof net.minecraft.world.inventory.ShulkerBoxMenu));
             }, 10);
+            // A reachable, still-linked Ender Chest can legitimately refuse a blocked lid.
+            // Its siblings should work independently until clearance returns.
+            add("links-obstruct-close", () -> use(1), () -> sessions().isEmpty(), () -> {}, 8);
+            add("links-obstruct-lid", () -> server(() ->
+                    serverLevel().setBlock(pos(0).above(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3)),
+                    () -> taskDone() && mc.level.getBlockState(pos(0).above()).is(net.minecraft.world.level.block.Blocks.STONE),
+                    () -> {}, 6);
+            add("links-obstruct-open", () -> use(1), () -> peer(1) != null && peer(2) != null, () ->
+                    check("links-obstruct-only-clear-peers", peer(0) == null && sessions().size() == 2), 10);
+            add("links-obstruct-group-close", () -> use(2), () -> sessions().isEmpty(), () -> {}, 8);
+            add("links-obstruct-clear", () -> server(() -> serverLevel().removeBlock(pos(0).above(), false)),
+                    () -> taskDone() && mc.level.getBlockState(pos(0).above()).isAir(), () -> {}, 6);
+            add("links-obstruct-reopen", () -> use(2), () -> peer(0) != null && peer(1) != null && peer(2) != null,
+                    () -> check("links-obstruct-all-recovered", sessions().size() == 3), 10);
             add("links-vanilla-release", () -> {
                 record("links-vanilla-open-peers", "INFO", sessions().stream().map(s -> s.sourceKey()).toList().toString());
                 if (peer(0) == null || peer(1) == null || peer(2) == null) {
@@ -46409,6 +46423,55 @@ public final class InWorldGameplayHarness {
         mouse("mouseReleased", x + dx, y, left(), 0, 0);
         check("recipe-resize-" + edge + "-" + dx, (int)call(shelf, "extent") == before + (edge.equals("LEFT") ? dx : -dx));
     }
+    private static final class BrowserInputProbe {
+        static void holdGripOverInventory() {
+            var shelf = indexShelf();
+            var grip = field(shelf, "grip");
+            double x = number(grip, "x") + 2, y = number(grip, "height") / 2.0;
+            var slot = slotPoint(0, 13, windowKind("INVENTORY"));
+            int extent = (int)call(shelf, "extent");
+            mouse("mouseClicked", x, y, left(), 0, 0);
+            mouse("mouseClicked", slot[0], slot[1], right(), 0, 0);
+            mouse("mouseDragged", slot[0] + 10, slot[1], right(), 10, 0);
+            mouse("mouseReleased", slot[0] + 10, slot[1], right(), 0, 0);
+            check("shelves-secondary-cannot-steal-grip", field(shelfUi(), "resizing") == shelf
+                    && number(shelfUi(), "pressed") == left() && (int)call(shelf, "extent") == extent
+                    && field(screen(), "pendingSlotClick") == null);
+            mouse("mouseDragged", x - 18, y, left(), -18, 0);
+            check("shelves-owner-resize-continues", (int)call(shelf, "extent") == extent + 18);
+            mouse("mouseDragged", x, y, left(), 18, 0);
+            mouse("mouseReleased", x, y, left(), 0, 0);
+            check("shelves-owner-clean-release", field(shelfUi(), "resizing") == null
+                    && number(shelfUi(), "pressed") == -1 && (int)call(shelf, "extent") == extent);
+        }
+
+        static void widgets(String phase, Object access, Object window, Object category,
+                            com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe recipe,
+                            List<?> cells, int x, int y) {
+            boolean rei = SCENARIO.equals("browser-rei");
+            if (!rei && !SCENARIO.equals("browser-emi")) return;
+            var first = firstWidget(access, recipe, x, y, rei);
+            call(access, "recipeIngredientBounds", recipe, x, y);
+            check("recipe-widget-stable-" + phase, first == firstWidget(access, recipe, x, y, rei));
+            var other = ((List<?>)call(access, "recipes", field(window, "jeiFocusEntry"), field(window, "jeiMode"), category))
+                    .stream().filter(card -> recipe.uid().equals(call(card, "uid"))).findFirst().orElseThrow();
+            check("recipe-widget-isolated-" + phase, first != firstWidget(access, other, x, y, rei));
+            if (!rei) return;
+            var moved = (List<?>)call(access, "recipeIngredientBounds", recipe, x + 7, y + 9);
+            boolean follows = cells.size() == moved.size() && first != firstWidget(access, recipe, x + 7, y + 9, true);
+            for (int i = 0; follows && i < cells.size(); i++) {
+                follows = number(moved.get(i), "x") == number(cells.get(i), "x") + 7
+                        && number(moved.get(i), "y") == number(cells.get(i), "y") + 9;
+            }
+            check("recipe-widget-relative-hitboxes-" + phase, follows);
+            check("recipe-widget-restored-" + phase, cells.equals(call(access, "recipeIngredientBounds", recipe, x, y)));
+        }
+
+        private static Object firstWidget(Object access, Object recipe, int x, int y, boolean rei) {
+            return ((List<?>)(rei ? call(access, "widgets", recipe, x, y) : call(access, "widgets", recipe))).get(0);
+        }
+    }
+
     private static void checkShelfRecipeGeometry(String phase) {
         var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
         var window = windowKind("JEI");
@@ -46434,6 +46497,8 @@ public final class InWorldGameplayHarness {
         check("recipe-native-bookmark-" + phase, access.canBookmarkRecipe(recipe) == SCENARIO.equals("browser-jei"));
         check("recipe-no-single-sort-" + phase, !(boolean)field(window, "showRecipeSorting"));
         check("recipe-visible-slot-centers-" + phase, cells.size() == 5 && hits == 5 && output);
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+            BrowserInputProbe.widgets(phase, access, window, category, recipe, cells, x, y);
         if (SCENARIO.equals("browser-emi")) {
             check("recipe-frame-noninteractive-" + phase, access.recipeIngredientAt(recipe, x, y, x + 1, y + 1) == null);
         }
@@ -46659,6 +46724,7 @@ public final class InWorldGameplayHarness {
             clearance[0] = Math.max(0, right + 2 - number(field(shelf("RIGHT"), "body"), "x"));
             if (clearance[0] > 0) resizeShelf("RIGHT", clearance[0]);
             check("shelves-inventory-close-uncovered", number(field(shelf("RIGHT"), "body"), "x") >= right);
+            BrowserInputProbe.holdGripOverInventory();
             widths[0] = (int)call(shelf("LEFT"), "extent");
             widths[1] = (int)call(shelf("RIGHT"), "extent");
             CreativeInput.tap(screen(), org.lwjgl.glfw.GLFW.GLFW_KEY_H, true);

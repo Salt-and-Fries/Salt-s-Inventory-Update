@@ -1,7 +1,6 @@
 package com.salts_inventory_update.compat.emi;
 
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -26,6 +25,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransfer
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferRect;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferSlot;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import com.salts_inventory_update.compat.recipebrowser.RecipeAlternatives;
 import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.registry.EmiStackList;
 import dev.emi.emi.config.EmiConfig;
@@ -73,7 +73,6 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     static final ResourceLocation BUTTONS = ResourceLocation.fromNamespaceAndPath(EMI_MOD_ID, "textures/gui/buttons.png");
     private static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath(EMI_MOD_ID, "textures/gui/background.png");
     private static final int FRAME = 4;
-    private static final int MAX_TRANSFER_ALTERNATIVES = 128;
     private static final int TRANSFER_BUTTON_SIZE = 13;
     private static final int EMI_INGREDIENT_RECIPE_MAX_HEIGHT = 78;
     private static final int JEMI_TAG_RECIPE_HEIGHT = 42;
@@ -81,7 +80,14 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     private static final int EMI_SLOT_HOVER_COLOR = 0x80FFFFFF;
     private static final int OFFSCREEN_MOUSE_COORDINATE = -1_000_000;
 
-    private final Map<EmiRecipe, List<Widget>> recipeWidgetCache = new IdentityHashMap<>();
+    // Keep native button and slot state with this card, never with a globally shared recipe.
+    private static final class EmiCard {
+        private final RecipeAlternatives inputs = new RecipeAlternatives();
+        private @Nullable Object generation;
+        private List<Widget> widgets = List.of();
+    }
+
+    private volatile Object widgetGeneration = new Object();
     private final Map<String, List<RecipeBrowserEntry>> filteredIndexEntryCache = new LinkedHashMap<>();
     private @Nullable List<EmiStack> cachedIndexSource;
     private List<RecipeBrowserTab> cachedIndexTabs = List.of();
@@ -352,7 +358,7 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
                 Math.max(1, recipe.getDisplayWidth()) + 2 * FRAME,
                 recipeDisplayHeight(recipe) + 2 * FRAME,
                 recipe,
-                recipeCategory,
+                new EmiCard(),
                 EmiRecipeActions.buttons(recipe, canFill(recipe))
             ));
             index++;
@@ -556,6 +562,7 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         }
 
         List<RecipeBrowserTransferSlot> requirements = new ArrayList<>();
+        var choices = recipe.layout() instanceof EmiCard card ? card.inputs : new RecipeAlternatives();
         int packedShapelessIndex = 0;
         for (int inputIndex = 0; inputIndex < inputs.size(); inputIndex++) {
             EmiIngredient input = inputs.get(inputIndex);
@@ -568,7 +575,7 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
             if (gridIndex < 0 || gridIndex >= grid.slotCount()) {
                 return null;
             }
-            List<ItemStack> alternatives = itemAlternatives(input);
+            List<ItemStack> alternatives = choices.get(widgetGeneration, inputIndex, entries -> itemAlternatives(input, entries));
             if (alternatives.isEmpty()) {
                 return null;
             }
@@ -765,30 +772,22 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         if (emiRecipe == null) {
             return List.of();
         }
-        List<Widget> cached = this.recipeWidgetCache.get(emiRecipe);
-        if (cached != null) {
-            return cached;
+        int width = recipe.width() - 2 * FRAME, height = recipe.height() - 2 * FRAME;
+        if (!(recipe.layout() instanceof EmiCard card)) return createWidgets(emiRecipe, width, height);
+        if (card.generation != widgetGeneration) {
+            card.widgets = createWidgets(emiRecipe, width, height);
+            card.generation = widgetGeneration;
         }
-        if (isJemiTagRecipe(emiRecipe)) {
-            List<Widget> widgets = compactJemiTagWidgets(
-                emiRecipe,
-                recipe.width() - 2 * FRAME,
-                recipe.height() - 2 * FRAME
-            );
-            this.recipeWidgetCache.put(emiRecipe, widgets);
-            return widgets;
-        }
-        EmiWidgetHolder holder = new EmiWidgetHolder(
-            recipe.width() - 2 * FRAME,
-            recipe.height() - 2 * FRAME
-        );
+        return card.widgets;
+    }
+
+    private static List<Widget> createWidgets(EmiRecipe emiRecipe, int width, int height) {
+        if (isJemiTagRecipe(emiRecipe)) return compactJemiTagWidgets(emiRecipe, width, height);
+        EmiWidgetHolder holder = new EmiWidgetHolder(width, height);
         try {
             emiRecipe.addWidgets(holder);
-            List<Widget> widgets = List.copyOf(holder.widgets);
-            this.recipeWidgetCache.put(emiRecipe, widgets);
-            return widgets;
+            return List.copyOf(holder.widgets);
         } catch (RuntimeException | LinkageError ignored) {
-            this.recipeWidgetCache.put(emiRecipe, List.of());
             return List.of();
         }
     }
@@ -853,13 +852,12 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         this.cachedIndexTabs = List.of();
         this.cachedIndexEntriesByType = Map.of();
         this.filteredIndexEntryCache.clear();
-        this.recipeWidgetCache.clear();
+        this.widgetGeneration = new Object();
         this.compiledSearchText = "";
         this.compiledSearchQuery = null;
     }
 
-    private static List<ItemStack> itemAlternatives(EmiIngredient ingredient) {
-        List<ItemStack> alternatives = new ArrayList<>();
+    private static void itemAlternatives(EmiIngredient ingredient, RecipeAlternatives.Choices choices) {
         long requestedAmount = Math.max(1L, ingredient.getAmount());
         for (EmiStack stack : ingredient.getEmiStacks()) {
             if (stack == null || stack.isEmpty()) {
@@ -869,19 +867,8 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
             if (item == null || item.isEmpty()) {
                 continue;
             }
-            int count = (int) Math.min(Integer.MAX_VALUE, Math.max(requestedAmount, stack.getAmount()));
-            ItemStack alternative = item.copyWithCount(Math.max(1, count));
-            boolean duplicate = alternatives.stream().anyMatch(existing ->
-                existing.getCount() == alternative.getCount() && ItemStack.isSameItemSameComponents(existing, alternative)
-            );
-            if (!duplicate) {
-                alternatives.add(alternative);
-            }
-            if (alternatives.size() >= MAX_TRANSFER_ALTERNATIVES) {
-                break;
-            }
+            choices.add(item, Math.max(requestedAmount, stack.getAmount()));
         }
-        return alternatives;
     }
 
     private static int craftingDisplaySlot(EmiCraftingRecipe recipe, int inputIndex) {

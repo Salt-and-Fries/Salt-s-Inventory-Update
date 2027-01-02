@@ -23,6 +23,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransfer
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferSlot;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserView;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import com.salts_inventory_update.compat.recipebrowser.RecipeAlternatives;
 import me.shedaniel.math.Rectangle;
 import me.shedaniel.rei.api.client.entry.renderer.EntryRenderer;
 import me.shedaniel.rei.api.client.config.ConfigManager;
@@ -77,13 +78,17 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
     private static final String FAVORITES_TAB_UID = "salts_inventory_update:rei_favorites";
     private static final String RECENT_TAB_UID = "salts_inventory_update:rei_recent";
     private static final int RECENT_HISTORY_LIMIT = 64;
-    private static final int MAX_TRANSFER_ALTERNATIVES = 128;
     private static final int TRANSFER_BUTTON_SIZE = 13;
     private static final String REI_MOD_ID = "roughlyenoughitems";
+    private volatile Object widgetGeneration = new Object();
     private final List<RecipeBrowserEntry> recentEntries = new ArrayList<>();
     private String filterText = "";
 
     @Override public RecipeShelf openShelf() { return new ReiShelf(); }
+
+    void invalidateWidgets() {
+        widgetGeneration = new Object();
+    }
 
     @Override
     public RecipeBrowserSource source() {
@@ -344,7 +349,7 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
                 Math.max(1, displayCategory.getDisplayWidth(display)),
                 Math.max(1, displayCategory.getDisplayHeight()),
                 display,
-                new ReiRecipe(config.get())
+                new ReiRecipe()
             ));
         }
         return recipes;
@@ -470,6 +475,7 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
         }
 
         List<RecipeBrowserTransferSlot> requirements = new ArrayList<>();
+        var choices = recipe.layout() instanceof ReiRecipe card ? card.inputs : new RecipeAlternatives();
         int packedShapelessIndex = 0;
         for (int displayIndex = 0; displayIndex < inputs.size(); displayIndex++) {
             InputIngredient<EntryStack<?>> input = inputs.get(displayIndex);
@@ -485,7 +491,7 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
             if (gridIndex < 0 || gridIndex >= grid.slotCount()) {
                 return null;
             }
-            List<ItemStack> alternatives = itemAlternatives(input);
+            List<ItemStack> alternatives = choices.get(widgetGeneration, displayIndex, entries -> itemAlternatives(input, entries));
             if (alternatives.isEmpty()) {
                 return null;
             }
@@ -503,8 +509,7 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
         );
     }
 
-    private static List<ItemStack> itemAlternatives(InputIngredient<EntryStack<?>> input) {
-        List<ItemStack> alternatives = new ArrayList<>();
+    private static void itemAlternatives(InputIngredient<EntryStack<?>> input, RecipeAlternatives.Choices choices) {
         for (EntryStack<?> entry : input.get()) {
             if (entry == null || entry.isEmpty() || !VanillaEntryTypes.ITEM.equals(entry.getType())) {
                 continue;
@@ -513,18 +518,8 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
             if (stack == null || stack.isEmpty()) {
                 continue;
             }
-            ItemStack alternative = stack.copyWithCount(Math.max(1, stack.getCount()));
-            boolean duplicate = alternatives.stream().anyMatch(existing ->
-                existing.getCount() == alternative.getCount() && ItemStack.isSameItemSameComponents(existing, alternative)
-            );
-            if (!duplicate) {
-                alternatives.add(alternative);
-                if (alternatives.size() >= MAX_TRANSFER_ALTERNATIVES) {
-                    break;
-                }
-            }
+            choices.add(stack, stack.getCount());
         }
-        return alternatives;
     }
 
     @Override
@@ -674,14 +669,22 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
         if (recipe == null || !(recipe.recipe() instanceof Display display)) {
             return List.of();
         }
-        CategoryRegistry.CategoryConfiguration<Display> config = recipe.layout() instanceof ReiRecipe reiRecipe
-            ? reiRecipe.config()
-            : this.categoryConfig(display.getCategoryIdentifier()).orElse(null);
-        if (config == null) {
-            return List.of();
+        var card = recipe.layout() instanceof ReiRecipe layout ? layout : null;
+        Object generation = widgetGeneration;
+        if (card != null && card.generation == generation && card.x == x && card.y == y) {
+            return card.widgets;
         }
+        var config = this.categoryConfig(display.getCategoryIdentifier()).orElse(null);
+        if (config == null) return List.of();
         DisplayCategoryView<Display> view = config.getView(display);
-        return view.setupDisplay(display, new Rectangle(x, y, Math.max(1, recipe.width()), Math.max(1, recipe.height())));
+        List<Widget> widgets = view.setupDisplay(display, new Rectangle(x, y, Math.max(1, recipe.width()), Math.max(1, recipe.height())));
+        if (card != null) {
+            card.x = x;
+            card.y = y;
+            card.widgets = widgets;
+            card.generation = generation;
+        }
+        return widgets;
     }
 
     private @Nullable EntryStack<?> entryStack(RecipeBrowserEntry entry) {
@@ -804,7 +807,13 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
     private record ReiCategory(CategoryRegistry.CategoryConfiguration<Display> config) {
     }
 
-    private record ReiRecipe(CategoryRegistry.CategoryConfiguration<Display> config) {
+    // REI uses absolute coordinates. Paint, press, drag and release must reach the same native
+    // widgets until the card moves or REI reloads. The window owns only the latest placement.
+    private static final class ReiRecipe {
+        private final RecipeAlternatives inputs = new RecipeAlternatives();
+        private @Nullable Object generation;
+        private int x, y;
+        private List<Widget> widgets = List.of();
     }
 
     private record ReiCraftingGrid(int width, int height, int slotStart, int slotCount) {
