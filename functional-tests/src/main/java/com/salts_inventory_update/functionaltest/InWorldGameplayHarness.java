@@ -4431,6 +4431,7 @@ public final class InWorldGameplayHarness {
             check("shift-craft-target-complete", Boolean.TRUE.equals(task.join()));
             closeWindows();
         }, 5);
+        BlockScenarios.addContainer("shift-grindstone", "minecraft:grindstone", 0, "minecraft:grindstone", 39);
         BlockScenarios.addContainer("shift-furnace", "minecraft:furnace", 0, "minecraft:furnace", 39);
     }
 
@@ -8073,6 +8074,35 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("myths")) MythProbe.controls(label);
             if (blockId.startsWith("bibliocraft:")) BiblioProbe.controls(label, blockId);
             if (label.equals("if-iron")) IronFurnaceProbe.settings();
+            if (label.equals("shift-grindstone")) {
+                add(label + "-open-player", () -> {
+                    if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                }, () -> windowKind("INVENTORY") != null, () -> call(screen(), "setFocusedWindow", activeWindow), 5);
+                for (int k = 0; k < 2; k++) {
+                    int input = k;
+                    add(label + "-seed-" + k, () -> server(() -> {
+                        ItemStack tool = new ItemStack(Items.DIAMOND_PICKAXE);
+                        tool.setDamageValue(900);
+                        player().getInventory().setItem(9, tool);
+                        player().inventoryMenu.broadcastFullState();
+                        return null;
+                    }), () -> taskDone() && mc.player.getInventory().getItem(9).is(Items.DIAMOND_PICKAXE), () -> {}, 6);
+                    add(label + "-transfer-" + k, () -> {
+                        var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                        HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                    }, () -> !DesktopContainerClient.hasPendingSlotMutations() && mc.player.getInventory().getItem(9).isEmpty()
+                        && activeSession.menu().getSlot(input).getItem().is(Items.DIAMOND_PICKAXE), () -> {}, 6);
+                }
+                add(label + "-preview", () -> server(() -> {
+                    var menu = serverMenu();
+                    boolean result = menu.getSlot(0).hasItem() && menu.getSlot(1).hasItem()
+                        && menu.getSlot(2).getItem().is(Items.DIAMOND_PICKAXE);
+                    menu.getSlot(0).set(ItemStack.EMPTY);
+                    menu.getSlot(1).set(ItemStack.EMPTY);
+                    menu.broadcastChanges();
+                    return result;
+                }), InWorldGameplayHarness::taskDone, () -> check(label + "-paid-inputs", Boolean.TRUE.equals(task.join())), 5);
+            }
             if (SCENARIO.equals("fuel") || label.equals("shift-furnace")) FuelProbe.controls(label, expectedMenu);
             if (label.equals("if-copper")) IronFurnaceProbe.smelt();
             if (label.equals("if-heater")) IronFurnaceProbe.heater();
@@ -46042,6 +46072,39 @@ public final class InWorldGameplayHarness {
             addSophisticatedHover(label, true);
             add(label + "-clear-hover", () -> hudPointerAt(4, 4), () -> true, () -> {}, 2);
             if (barrel) addSophisticatedSearch(label);
+            add(label + "-character", () -> {
+                if (windowKind("CHARACTER") == null) InventoryDesktopScreen.openOrToggleCharacter(mc);
+            }, () -> windowKind("CHARACTER") != null, () -> {
+                for (var win : screen().workspaceAccess().windows())
+                    win.handle().moveTo(win.kind() == DesktopWorkspaceWindow.Kind.CHARACTER ? 8 : 300, 40);
+                call(screen(), "setFocusedWindow", activeWindow);
+            }, 6);
+            add(label + "-craft-seed", () -> server(() -> {
+                player().inventoryMenu.getSlot(1).set(new ItemStack(Items.OAK_LOG, 17));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.inventoryMenu.getSlot(0).getItem().is(Items.OAK_PLANKS), () -> {}, 6);
+            add(label + "-shift-craft", () -> {
+                var point = slotPoint(0, 0, windowKind("CHARACTER"));
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+            add(label + "-craft-check", () -> server(() -> {
+                var menu = serverMenu();
+                int total = 0;
+                for (int slot = 0; slot < (int)call(menu, "getNumberOfStorageInventorySlots"); slot++) {
+                    var stack = menu.getSlot(slot).getItem();
+                    if (stack.is(Items.OAK_PLANKS)) {
+                        total += stack.getCount();
+                        menu.getSlot(slot).set(ItemStack.EMPTY);
+                    }
+                }
+                menu.broadcastChanges();
+                return List.of(total, player().inventoryMenu.getSlot(1).getItem().getCount());
+            }), InWorldGameplayHarness::taskDone, () -> {
+                record(label + "-craft-count", "INFO", String.valueOf(task.join()));
+                check(label + "-all-batches", List.of(68, 0).equals(task.join()));
+                InventoryDesktopScreen.openOrToggleCharacter(mc);
+            }, 6);
             int[] original = new int[1];
             // A five-column grid, the scrollbar gutter and the two frame insets.
             int target = 5 * 18 + 16 + DesktopInsets.SALT.horizontal();

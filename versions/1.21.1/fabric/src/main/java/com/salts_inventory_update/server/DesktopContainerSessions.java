@@ -608,6 +608,12 @@ public final class DesktopContainerSessions {
 
     /** Native openMenu extras use the publisher wire format, not an explicit API payload. */
     public static @Nullable OptionalInt captureNativeMenuSession(ServerPlayer player, MenuProvider provider, @Nullable Consumer<RegistryFriendlyByteBuf> nativeWriter) {
+        // A cursor stack has no stable inventory slot to bind to an item menu.
+        // Block and entity interactions have their own validated source.
+        if (MouseHand.active(player) && !player.inventoryMenu.getCarried().isEmpty()
+                && !PENDING_USE_TARGETS.containsKey(player) && !hasActiveSessionTransition(player)
+                && !(provider instanceof net.minecraft.world.level.block.entity.BlockEntity))
+            return OptionalInt.empty();
         return openMenuSession(player, provider, null, true, true, nativeWriter, true);
     }
 
@@ -2096,10 +2102,7 @@ public final class DesktopContainerSessions {
         List<Slot> slots = inventorySortSlots(player, menu, inventory, null);
         runGestureMutation(player, sessions, "sort-inventory", () -> {
             var server = player.level().getServer();
-            if (server.isDedicatedServer()) {
-                net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(player.level().enabledFeatures(), false, player.registryAccess());
-                SmartInventoryOrder.prepare(server);
-            }
+            if (server.isDedicatedServer()) SmartInventoryOrder.prepare(server);
             executeInventorySort(player, sessions, menu, slots, SmartInventoryOrder.forServer(server).comparator());
             broadcastGesture(player, sessions);
         });
@@ -4319,7 +4322,12 @@ public final class DesktopContainerSessions {
                         return List.of(furnaceFuelTarget(furnace, stack, level.getRecipeManager(), level));
                     }
                 }
-                return containerSlots(targetSession.menu, player);
+                // Inserting an input can immediately replace the derived output (e.g. a
+                // grindstone). It is neither an insertion target nor stable storage.
+                List<Slot> targets = containerSlots(targetSession.menu, player);
+                targets.removeIf(slot -> isVanillaResultSlot(targetSession.menu, slot.index)
+                    || DesktopOutputSlots.consumesRecipe(targetSession.menu, slot));
+                return targets;
             }
             return List.of();
         }

@@ -4003,7 +4003,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.releaseControl(event);
             return true;
         }
-        if (this.popupContains(event.x(), event.y())) return true;
+        if (this.pendingSlotClick == null && this.popupContains(event.x(), event.y())) return true;
 
         if (this.isLinkModeActive()) {
             this.movingWindow = null;
@@ -7710,12 +7710,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private void sortInsideWindow(InventoryWindow window) {
         if (!this.canSortInventoryWindow(window) || !this.sharedCarried.isEmpty()) return;
-        // In single-player the Creative tabs are shared with the integrated server.
-        // Refresh them with the client's normal registry and permission context.
-        if (this.minecraft != null && this.minecraft.getSingleplayerServer() != null) {
-            this.refreshCreativeTabs();
+        // Reuse populated tabs only. Forcing a catalog rebuild here runs every mod's
+        // creative-item provider on the input thread, even for a two-stack sort.
+        if (this.minecraft != null && this.minecraft.getSingleplayerServer() != null)
             SmartInventoryOrder.prepare(this.minecraft.getSingleplayerServer());
-        }
         int id = window.kind == WindowKind.INVENTORY || window.kind == WindowKind.CREATIVE
             ? DesktopPackets.PLAYER_MENU_SESSION : window.session.sessionId();
         DesktopContainerClient.sortInventory(id);
