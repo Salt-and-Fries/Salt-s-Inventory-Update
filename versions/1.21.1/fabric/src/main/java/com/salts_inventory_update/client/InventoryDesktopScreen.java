@@ -2997,7 +2997,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (session == null) return; // Acknowledgement of a local close.
         this.sessions.remove(session);
         try {
-            this.clearSlotInteractionState("session-remove");
+            this.cancelAffectedSlotInteraction(session, "session-remove");
             this.removeSessionWindows(session);
         } finally {
             // Embedded sessions also own source locks and callbacks.
@@ -6583,7 +6583,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     || session.ownsInventorySlot(this.minecraft.player, Inventory.SLOT_OFFHAND))) {
             this.usingWorld = false;
         }
-        if (!session.isCompanion()) this.clearSlotInteractionState("session-add");
+        if (!session.isCompanion()) this.cancelAffectedSlotInteraction(session, "session-add");
         session.setCarried(this.sharedCarried);
         if (this.bindEmbeddedSession(session, transitionReplacedSession)) return;
         if (session.specialKind() == DesktopPackets.SPECIAL_CAMEL || session.specialKind() == DesktopPackets.SPECIAL_LLAMA) {
@@ -6691,6 +6691,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             window.height = Math.min(defaultWindowHeight, Math.max(1, this.desktopHeight()));
         }
         if (transitionReplacedSession != null) {
+            this.cancelAffectedSlotInteraction(transitionReplacedSession, "session-transition");
             for (InventoryWindow transitionWindow : List.copyOf(this.windows)) {
                 if (transitionWindow.session == transitionReplacedSession) {
                     this.saveWindowState(transitionWindow);
@@ -6701,7 +6702,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
             this.sessions.remove(transitionReplacedSession);
             transitionReplacedSession.close();
-            this.clearSlotInteractionState("session-transition");
             this.lastClickedSlotKey = null;
             this.clearLastQuickMoved();
             DesktopDebug.log(
@@ -8780,6 +8780,27 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
     }
 
+    private void cancelAffectedSlotInteraction(DesktopContainerSession changed, String reason) {
+        // Opening a linked container or receiving a remote close may fall between
+        // press and release over a different window. Preserve that exact gesture
+        // unless its menu is changing or the new session locked one of its slots.
+        if (this.pendingSlotClick != null && this.player() != null) {
+            var start = this.pendingSlotClick.hit();
+            boolean affected = start.sessionId() == changed.sessionId()
+                || DesktopItemSourceLocks.isSlotLocked(this.player(), start.slot());
+            if (!affected && this.dragDistribution != null) {
+                for (SlotHit hit : this.dragDistribution.slots.values()) {
+                    if (hit.sessionId() == changed.sessionId() || DesktopItemSourceLocks.isSlotLocked(this.player(), hit.slot())) {
+                        affected = true;
+                        break;
+                    }
+                }
+            }
+            if (!affected) return;
+        }
+        this.clearSlotInteractionState(reason);
+    }
+
     private void clearSlotInteractionState(String reason) {
         this.cancelIngredientDrag();
         this.lastInventoryDragSlot = null;
@@ -9631,7 +9652,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (!this.externallyPresented()) this.closeLinkedWindows(window, reason, forcePermanent);
         this.exitLinkMode("window-close");
         this.clearItemSelection();
-        this.clearSlotInteractionState("window-close");
+        if (window.session == null) this.clearSlotInteractionState("window-close");
+        else this.cancelAffectedSlotInteraction(window.session, "window-close");
         this.rememberCreativeWindow(window);
         this.saveWindowState(window);
         this.cancelApiPointerCapture(window);
@@ -19575,6 +19597,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             || this.player() == null || this.capturedUiButton() >= 0 || this.isSelecting() || this.popupWindow != null;
     }
 
+    public boolean mouseTweaksButtonSuppressed(int button) {
+        return this.pendingSlotClick != null && this.pendingSlotClick.button() != button
+            || this.suppressedPointerButtons.contains(button);
+    }
+
     public @Nullable Slot mouseTweaksSlotAt(double x, double y) {
         if (this.mouseTweaksDisabled()) return null;
         SlotHit hit = this.slotAt(x, y);
@@ -19718,7 +19745,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         private long discardEpoch;
         private int depth;
         private boolean dispatching;
-        private boolean failed;
+        private @Nullable ClickType failedPreview;
         private boolean skipRightRelease;
         private boolean exhaustedOutput;
 
@@ -19741,7 +19768,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
             this.authoritative = new MouseTweaksSnapshot();
             this.actions.clear();
-            this.failed = false;
+            this.failedPreview = null;
             if (!DesktopContainerClient.hasPendingSlotMutations()
                 || this.discardEpoch != DesktopContainerClient.slotMutationDiscardEpoch()) this.future = null;
             if (this.future != null) this.future.restore();
@@ -19752,14 +19779,21 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         private boolean capture(SlotHit hit, int button, ClickType input) {
             if (this.dispatching || this.depth == 0 || this.authoritative == null || hit.sessionId() == LEGACY_MENU_SESSION) return false;
             if (input != ClickType.PICKUP && input != ClickType.QUICK_MOVE) return false;
+            this.actions.add(() -> {
+                if (this.failedPreview != null) {
+                    SlotHit current = InventoryDesktopScreen.this.slotHit(SlotKey.of(hit));
+                    if (current == null || current.menu() != hit.menu() || current.slot() != hit.slot()) return;
+                }
+                InventoryDesktopScreen.this.slotClicked(hit, button, input);
+            });
+            if (this.failedPreview != null) return true;
             try {
                 this.inputCarried.add(InventoryDesktopScreen.this.player().containerMenu.getCarried());
                 hit.menu().setCarried(InventoryDesktopScreen.this.sharedCarried.copy());
                 hit.menu().clicked(hit.slotId(), button, input, InventoryDesktopScreen.this.player());
                 InventoryDesktopScreen.this.mouseTweaksCarried(hit.menu().getCarried());
-                this.actions.add(() -> InventoryDesktopScreen.this.slotClicked(hit, button, input));
             } catch (RuntimeException error) {
-                this.failed = true;
+                this.failedPreview = input;
                 com.salts_inventory_update.api.integration.DesktopDiagnostics.report(
                     com.salts_inventory_update.api.integration.DesktopDiagnostics.Level.ERROR,
                     "core", "mouse-tweaks-preview", "Native menu click preview failed", error);
@@ -19770,14 +19804,19 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         private void end() {
             if (this.dispatching || this.depth == 0 || --this.depth != 0) return;
             if (this.authoritative == null) return;
-            MouseTweaksSnapshot next = this.failed ? null : new MouseTweaksSnapshot();
+            MouseTweaksSnapshot next = this.failedPreview == null ? new MouseTweaksSnapshot() : null;
             if (next != null) next.retainChanges(this.authoritative);
             this.inputCarried.clear();
             this.authoritative.restore();
             this.authoritative = null;
             this.dispatching = true;
             try {
-                if (!this.failed) for (Runnable action : List.copyOf(this.actions)) action.run();
+                // A native menu may reject local simulation. A lone pickup is still
+                // an unambiguous server intent after restoring the snapshot. Never
+                // send any portion of a multi-click sequence based on a bad preview.
+                if (this.failedPreview == null || this.failedPreview == ClickType.PICKUP && this.actions.size() == 1) {
+                    for (Runnable action : List.copyOf(this.actions)) action.run();
+                }
             } finally {
                 this.actions.clear();
                 this.dispatching = false;

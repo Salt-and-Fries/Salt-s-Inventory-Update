@@ -12,6 +12,7 @@ import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 /** Exact display rules. A client mirror alone never authorizes a server write. */
 public final class DesktopResultSlots {
@@ -55,21 +56,26 @@ public final class DesktopResultSlots {
     /**
      * Only for a verified quick-transfer commit or its rollback. These slots
      * read the result container but ignore set(). Their native onTake still
-     * consumes inputs and publishes the next result after the final insertion.
+     * consumes inputs, though it may defer updating the preview until the next tick.
      */
     public static boolean writeCraftingOutput(AbstractContainerMenu menu, Slot slot, ItemStack value) {
+        var result = boundCraftingResult(menu, slot);
+        if (result == null) return false;
+        result.setItem(0, value.copy());
+        return true;
+    }
+
+    /** Only bindings for the exact replacement slot authorize server-side result updates. */
+    public static @Nullable ResultContainer boundCraftingResult(AbstractContainerMenu menu, Slot slot) {
         if (RULES.isEmpty() || slot.index != 0 || !(slot instanceof ResultSlot)
                 || (menu.getClass() != CraftingMenu.class && menu.getClass() != InventoryMenu.class)
                 || menu.slots.isEmpty() || menu.slots.get(0) != slot || slot.getContainerSlot() != 0
                 || slot.container.getClass() != ResultContainer.class || slot.container.getContainerSize() != 1)
-            return false;
+            return null;
         for (var rule : RULES) {
-            if (rule.crafting && slot.getClass() == rule.type) {
-                slot.container.setItem(0, value.copy());
-                return true;
-            }
+            if (rule.crafting && slot.getClass() == rule.type) return (ResultContainer) slot.container;
         }
-        return false;
+        return null;
     }
 
     private static final class Rule implements DesktopSubscription {

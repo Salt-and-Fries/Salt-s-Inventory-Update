@@ -2528,6 +2528,19 @@ public final class InWorldGameplayHarness {
             finally {syntheticShift=false;}
         }, () -> currentSession().menu().getSlot(0).getItem().isEmpty() && currentSession().menu().getSlot(1).getItem().isEmpty(),
             () -> mtAuthoritative("native-shift-lmb",0,0,48,0),5);
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+            mtSeed("secondary-drag",0,0,0,12);
+            add("mt-secondary-drag", () -> {
+                mtEvent("mouseClicked",0,left());
+                Object pending = field(screen(), "pendingSlotClick");
+                mtEvent("mouseClicked",1,right());
+                mtEvent("mouseDragged",0,right());
+                mtEvent("mouseReleased",0,right());
+                check("mt-secondary-keeps-first-press", pending != null && field(screen(), "pendingSlotClick") == pending);
+                mtEvent("mouseReleased",0,left());
+            }, () -> carried() == 0 && DesktopContainerClient.canDispatchOptimisticMutationNow(),
+                () -> mtAuthoritative("mt-secondary-single-deposit",12,0,0,0),6);
+        }
         mtSeed("rmb",0,0,0,12);
         add("mt-rmb-revisit", () -> {
             mtEvent("mouseClicked",0,right());mtEvent("mouseDragged",1,right());mtEvent("mouseDragged",0,right());mtEvent("mouseReleased",0,right());
@@ -4869,6 +4882,29 @@ public final class InWorldGameplayHarness {
             }, WindowPointerProbe::idle, () -> check("pointer-resize-ended", released() && carried() == 0), 3);
             add("pointer-scroll-scrub", WindowPointerProbe::scrubScrollbar, WindowPointerProbe::idle, () -> {}, 3);
             add("pointer-server", () -> MouseServer.run(Action.CHEST_FINAL), InWorldGameplayHarness::taskDone, () -> check("pointer-conserved-items", Boolean.TRUE.equals(task.join())), 2);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                add("pointer-interrupted-lift", () -> {
+                    var cell = playerCell(10);
+                    clickAt(cell[0], cell[1]);
+                }, () -> idle() && carried() == 5, () -> {}, 5);
+                add("pointer-interrupted-press", () -> {
+                    var cell = hudPoint(2);
+                    mouse("mouseClicked", cell[0], cell[1], left(), 0, 0);
+                    check("pointer-hotbar-pending", field(screen(), "pendingSlotClick") != null);
+                    // Let the server's close notification arrive while the pointer
+                    // is held down, without clicking any desktop chrome.
+                    call(DesktopContainerClient.class, "closeSession", currentSession().sessionId());
+                }, () -> sessions().isEmpty() && windowKind("INVENTORY") != null,
+                    () -> check("pointer-unrelated-close-keeps-press", field(screen(), "pendingSlotClick") != null), 6);
+                add("pointer-interrupted-release", () -> {
+                    var cell = hudPoint(2);
+                    mouse("mouseReleased", cell[0], cell[1], left(), 0, 0);
+                }, () -> idle() && carried() == 0, () -> {
+                    var inv = mc.player.getInventory();
+                    check("pointer-unrelated-close-deposits-once", released() && inv.getItem(10).isEmpty()
+                        && inv.getItem(2).is(Items.EMERALD) && inv.getItem(2).getCount() == 5 && inv.countItem(Items.EMERALD) == 5);
+                }, 5);
+            }
             add("pointer-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 4);
         }
     }
@@ -36451,13 +36487,14 @@ public final class InWorldGameplayHarness {
     private static void directedCraft(String label, net.minecraft.world.SimpleContainer storage, boolean table) {
         boolean fastbench = com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("fastbench");
         int[] chest = new int[1];
-        if (table) {
+        boolean exerciseBatch = VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && SCENARIO.equals("fastbench");
+        if (table || exerciseBatch) {
             add(label + "-chest", () -> server(() -> {
                 player().openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, user) ->
                         new net.minecraft.world.inventory.ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x4,
                                 id, inventory, storage, 4), net.minecraft.network.chat.Component.literal("Planks")));
                 return null;
-            }), () -> taskDone() && sessions().size() == 2, () -> {}, 8);
+            }), () -> taskDone() && sessions().size() == (table ? 2 : 1), () -> {}, 8);
         }
         Supplier<AbstractContainerMenu> destination = () -> sessions().stream()
                 .filter(s -> s.menu().getType() == net.minecraft.world.inventory.MenuType.GENERIC_9x4)
@@ -36487,6 +36524,30 @@ public final class InWorldGameplayHarness {
                             && storage.countItem(Items.OAK_PLANKS) == received && player().inventoryMenu.getCarried().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check(phase + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
+        if (!exerciseBatch) return;
+        // The split case has room for exactly one recipe. A second click must not be
+        // needed when FastWorkbench has deferred the grid update and there is ample room.
+        add(label + "-batch-seed", () -> {
+            for (var win : screen().workspaceAccess().windows())
+                win.handle().moveTo(win.kind() == DesktopWorkspaceWindow.Kind.CHARACTER
+                        || win.kind() == DesktopWorkspaceWindow.Kind.CRAFTING ? 8 : 300, 40);
+            call(screen(), "setFocusedWindow", windowSession(chest[0]));
+            server(() -> {
+                var grid = table ? serverMenu() : player().inventoryMenu;
+                grid.getSlot(1).set(new ItemStack(Items.OAK_LOG, 17));
+                grid.broadcastFullState();
+                return null;
+            });
+        }, () -> taskDone() && FastBenchFixture.recipe(source.get(), destination.get(), 17, 4, true), () -> {}, 8);
+        add(label + "-batch-click", () -> {
+            var point = slotPoint(source.get().containerId, 0, table ? windowSession(activeSession.sessionId()) : windowKind("CHARACTER"));
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                && FastBenchFixture.recipe(source.get(), destination.get(), 0, 72, true), () -> {}, 8);
+        add(label + "-batch-verify", () -> server(() -> FastBenchFixture.recipe(
+                table ? serverMenu() : player().inventoryMenu, serverMenu(chest[0]), 0, 72, true)
+                && storage.countItem(Items.OAK_PLANKS) == 72 && player().inventoryMenu.getCarried().isEmpty()),
+            InWorldGameplayHarness::taskDone, () -> check(label + "-batch-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static final class FastBenchProbe {
@@ -36561,7 +36622,11 @@ public final class InWorldGameplayHarness {
                     FastBenchFixture.hide(true);
                     check(name + "-reset", rect() == null && !open() && carried() == 0);
                 }, 6);
-                if (kind.equals("character")) playerRecipe();
+                if (kind.equals("character")) {
+                    playerRecipe();
+                    if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                        directedCraft(name, new net.minecraft.world.SimpleContainer(36), false);
+                }
                 if (kind.equals("crafting")) {
                     addCrafting();
                     directedCraft(name, new net.minecraft.world.SimpleContainer(36), true);

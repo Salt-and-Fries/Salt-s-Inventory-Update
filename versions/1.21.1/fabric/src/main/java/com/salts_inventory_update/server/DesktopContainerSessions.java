@@ -63,6 +63,7 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerSynchronizer;
 import net.minecraft.world.inventory.CrafterMenu;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.FurnaceMenu;
 import net.minecraft.world.inventory.GrindstoneMenu;
@@ -2954,7 +2955,12 @@ public final class DesktopContainerSessions {
         int limit = Math.min(DesktopPackets.MAX_GESTURE_SLOTS,
             DesktopMenuBindings.repeatedQuickMoveLimit(source.menu, slot, first));
         int batches = 0;
-        while (batches < limit && slot.hasItem() && ItemStack.isSameItemSameComponents(first, slot.getItem())) {
+        // Vanilla repeats crafting by item type. Recipes can stamp different components
+        // on each output, so always plan and insert the actual stack for this take.
+        boolean craftingOutput = slot instanceof net.minecraft.world.inventory.ResultSlot;
+        while (batches < limit && slot.hasItem() && !DesktopFavorites.isFavorite(slot.getItem())
+                && (craftingOutput ? ItemStack.isSameItem(first, slot.getItem())
+                    : ItemStack.isSameItemSameComponents(first, slot.getItem()))) {
             if (!mayMutateInventory(player) || !recipeSessionLive(player, sessions, from)
                     || !recipeSessionLive(player, sessions, to)
                     || DesktopMenuBindings.slot(source.menu, payload.sourceSlotIndex()) != slot
@@ -2966,8 +2972,30 @@ public final class DesktopContainerSessions {
             List<Slot> batch = contextualCraftTargets(player, to.menu(), slot.getItem(), candidates, Map.of());
             if (batch.isEmpty() || !moveSlotStack(player, sessions, source, to.menu(), batch, budget)) break;
             batches++;
+            refreshDeferredCraftingResult(player, source);
         }
         return batches > 0;
+    }
+
+    /**
+     * FastWorkbench defers grid updates until the end of the tick. Its native shift-click
+     * reassembles between takes, but a transfer to another window bypasses that loop.
+     * Recheck the real grid after each paid take, outside the committed transfer's rollback
+     * scope. Use the existing menu synchronizer instead of a recipe packet with no session id.
+     */
+    private static void refreshDeferredCraftingResult(ServerPlayer player, SlotSource source) {
+        var result = DesktopResultSlots.boundCraftingResult(source.menu, source.slot);
+        if (result == null || !(source.menu.getSlot(1).container instanceof CraftingContainer grid)) return;
+        var input = grid.asCraftInput();
+        var level = player.level();
+        var cached = result.getRecipeUsed();
+        if (cached != null && cached.value() instanceof CraftingRecipe recipe && recipe.matches(input, level)) {
+            result.setItem(0, recipe.assemble(input, player.registryAccess()));
+            return;
+        }
+        var match = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level);
+        result.setRecipeUsed(match.orElse(null));
+        result.setItem(0, match.map(holder -> holder.value().assemble(input, player.registryAccess())).orElse(ItemStack.EMPTY));
     }
 
     private static boolean mayMutateInventory(ServerPlayer player) {
@@ -3581,6 +3609,7 @@ public final class DesktopContainerSessions {
             boolean completed = runGestureMutation(player, sessions, "craft-to-window", () -> {
                 withMenuNetworkSession(player, sessions, crafting, placement::commit);
                 if (!placement.committed()) return;
+                refreshDeferredCraftingResult(player, source);
                 ItemStack output = crafting.getSlot(crafting.getResultSlotIndex()).getItem();
                 if (!output.isEmpty() && ItemStack.isSameItemSameComponents(preview, output) && preview.getCount() == output.getCount()
                     && recipeSessionLive(player, sessions, sourceAuthorization) && recipeSessionLive(player, sessions, targetAuthorization)
@@ -3588,9 +3617,15 @@ public final class DesktopContainerSessions {
                     extractionStarted[0] = true;
                     moved[0] = moveSlotStack(player, sessions, source, targetAuthorization.menu(), batchTargets, workBudget);
                 }
-                if (!moved[0]) withMenuNetworkSession(player, sessions, crafting, placement::restore);
+                if (!moved[0]) {
+                    withMenuNetworkSession(player, sessions, crafting, placement::restore);
+                    refreshDeferredCraftingResult(player, source);
+                }
             }, () -> {
-                if (!extractionStarted[0]) withMenuNetworkSession(player, sessions, crafting, placement::restore);
+                if (!extractionStarted[0]) {
+                    withMenuNetworkSession(player, sessions, crafting, placement::restore);
+                    refreshDeferredCraftingResult(player, source);
+                }
             });
             if (!completed || !moved[0]) break;
             produced += preview.getCount();
