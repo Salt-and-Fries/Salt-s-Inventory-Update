@@ -378,6 +378,65 @@ class SortWindowsTest {
         assertEquals(2, source.total());
     }
 
+    private boolean drag(int type, TestMenu... menus) throws Exception {
+        List<Object> targets = new ArrayList<>();
+        for (int id = 1; id <= menus.length; id++) {
+            TestMenu menu = menus[id - 1];
+            Object authorization = construct("SessionAuthorization", id, menu, null, "");
+            for (int index = 0; index < menu.slots.size(); index++) {
+                targets.add(construct("AuthorizedSlot", new DesktopSlotReference(id, 1, 0, index),
+                    authorization, menu.getSlot(index)));
+            }
+        }
+        Method method = DesktopContainerSessions.class.getDeclaredMethod("executeDrag", ServerPlayer.class,
+            sessions.getClass(), List.class, ItemStack.class, int.class);
+        method.setAccessible(true);
+        return (boolean) method.invoke(null, player, sessions, targets, player.inventoryMenu.getCarried().copy(), type);
+    }
+
+    @Test void crossWindowDragPreservesTheRemainderAndHonoursEachLimit() throws Exception {
+        var storage = InventorySortTest.storage(true, 62);
+        var regular = new TestMenu(1).put(0, Items.DIRT, 60);
+        player.inventoryMenu.setCarried(new ItemStack(Items.DIRT, 13));
+        assertTrue(drag(AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE, storage, regular));
+        assertEquals(68, storage.total());
+        assertEquals(64, regular.total());
+        assertEquals(3, player.inventoryMenu.getCarried().getCount());
+    }
+
+    @Test void dragPlanningCannotEraseAStackInAnotherWindow() throws Exception {
+        var first = new TestMenu(1);
+        var second = new TestMenu(1).put(0, Items.DIAMOND, 3);
+        first.slots.set(0, new Slot(first.storage, 0, 0, 0) {
+            @Override public boolean mayPlace(ItemStack stack) {
+                second.storage.setItem(0, ItemStack.EMPTY);
+                return true;
+            }
+        });
+        player.inventoryMenu.setCarried(new ItemStack(Items.DIRT, 12));
+        var error = assertThrows(InvocationTargetException.class, () ->
+            drag(AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE, first, second));
+        assertInstanceOf(IllegalStateException.class, error.getCause());
+        assertEquals(0, first.total());
+        assertEquals(3, second.count(Items.DIAMOND));
+        assertEquals(12, player.inventoryMenu.getCarried().getCount());
+    }
+
+    @Test void dragRollsBackWhenTheFirstInsertionReducesTheSecondSlotsCapacity() throws Exception {
+        var menu = new TestMenu(2);
+        menu.slots.set(1, new Slot(menu.storage, 1, 0, 0) {
+            @Override public int getMaxStackSize(ItemStack stack) {
+                return menu.getSlot(0).hasItem() ? 1 : 64;
+            }
+        });
+        player.inventoryMenu.setCarried(new ItemStack(Items.DIRT, 10));
+        var error = assertThrows(InvocationTargetException.class, () ->
+            drag(AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE, menu));
+        assertInstanceOf(IllegalStateException.class, error.getCause());
+        assertEquals(0, menu.total());
+        assertEquals(10, player.inventoryMenu.getCarried().getCount());
+    }
+
     private void assertDragPlacement(int type, int expected) {
         TestMenu menu = new TestMenu(3);
         ItemStack carried = new ItemStack(Items.DIRT, 32);

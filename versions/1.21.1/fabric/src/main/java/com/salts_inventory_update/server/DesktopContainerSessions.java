@@ -1716,138 +1716,113 @@ public final class DesktopContainerSessions {
             return;
         }
 
-        List<SlotMutationPlan> plans = new ArrayList<>(targets.size());
-        try {
-            IdentityHashMap<Object, Set<Integer>> physicalSlots = new IdentityHashMap<>();
-            int remaining = carried.getCount();
-            int targetCount = targets.size();
-            for (AuthorizedSlot target : targets) {
-                Slot slot = target.slot();
-                Object physicalOwner = DesktopMenuBindings.physicalOwner(target.authorization().menu(), slot);
-                int physicalIndex = DesktopMenuBindings.physicalIndex(target.authorization().menu(), slot);
-                if (!rememberPhysicalSlot(physicalSlots, physicalOwner, physicalIndex)
-                    || DesktopItemSourceLocks.isSlotLocked(player, slot)
-                    || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot)
-                    || slot.isFake()
-                    || DesktopMenuBindings.isVirtualSlot(target.authorization().menu(), slot)
-                    || !slot.mayPlace(carried)
-                    || !target.authorization().menu().canDragTo(slot)
-                    || !DesktopMenuBindings.canQuickCraft(target.authorization().menu(), slot, carried)) {
-                    DesktopDebug.trace(
-                        "server drag slots dropped player={} session={} slot={} reason=invalid-target",
-                        player.getName().getString(),
-                        target.reference().sessionId(),
-                        target.reference().slotIndex()
-                    );
-                    resyncGesture(player, sessions);
-                    return;
-                }
-                ItemStack before = slot.getItem().copy();
-                int existingCount = before.isEmpty() ? 0 : before.getCount();
-                int placement = DesktopMenuBindings.quickCraftPlaceCount(
-                    target.authorization().menu(), slot, targetCount, quickCraftType, carried
-                );
-                int maximum = DesktopMenuBindings.quickCraftMaxStackSize(target.authorization().menu(), slot, carried);
-                int newCount = Math.min(maximum, saturatingAdd(existingCount, placement));
-                int inserted = Math.max(0, newCount - existingCount);
-                if (quickCraftType != AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE) {
-                    inserted = Math.min(inserted, Math.max(0, remaining));
-                    newCount = existingCount + inserted;
-                    remaining -= inserted;
-                }
-                // Snapshot every authorized physical target, including zero-capacity targets. A
-                // callback from a different slot must not be able to rewrite an omitted target.
-                ItemStack after = inserted > 0 ? carried.copyWithCount(newCount) : before.copy();
-                SlotMutationPlan plan = new SlotMutationPlan(
-                    target.authorization().menu(), slot, physicalOwner, physicalIndex, before
-                );
-                plan.expect(after);
-                plans.add(plan);
+        runGestureMutation(player, sessions, "drag-slots", () -> {
+            if (executeDrag(player, sessions, targets, carried, quickCraftType)) {
+                broadcastGesture(player, sessions);
+                DesktopDebug.trace("server drag slots player={} type={} targets={} carriedBefore={} carriedAfter={}",
+                    player.getName().getString(), quickCraftType, targets.size(), carried, player.inventoryMenu.getCarried());
+            } else {
+                resyncGesture(player, sessions);
             }
-        } catch (RuntimeException exception) {
-            recoverGesture(player, sessions, "drag-slots-validate", exception);
-            return;
+        });
+    }
+
+    private static boolean executeDrag(ServerPlayer player, PlayerSessions sessions, List<AuthorizedSlot> targets,
+                                       ItemStack carried, int quickCraftType) {
+        // A policy or permission callback can change another slot before its turn. Capture
+        // every physical target, even those ultimately receiving zero, before calling them.
+        List<SlotMutationPlan> plans = new ArrayList<>(targets.size());
+        IdentityHashMap<Object, Set<Integer>> physicalSlots = new IdentityHashMap<>();
+        for (AuthorizedSlot target : targets) {
+            var plan = new SlotMutationPlan(target.authorization().menu(), target.slot(), target.slot().getItem());
+            if (!rememberPhysicalSlot(physicalSlots, plan.physicalOwner(), plan.physicalIndex())) return false;
+            plans.add(plan);
         }
 
-        int insertedTotal = plans.stream()
-            .mapToInt(SlotMutationPlan::countChange)
-            .sum();
-        ItemStack carriedAfter = carried.copy();
-        if (quickCraftType != AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE) {
-            carriedAfter.shrink(insertedTotal);
-        }
-        if (!runGestureMutation(player, sessions, "drag-slots", () -> {
-            if (!ItemStack.matches(carried, player.inventoryMenu.getCarried())) {
-                throw new IllegalStateException("Drag cursor changed before commit");
-            }
+        boolean clone = quickCraftType == AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE;
+        try {
+            int remaining = carried.getCount();
+            ItemStack offered = carried.copy();
             for (SlotMutationPlan plan : plans) {
-                verifyDragPhysicalTargets(plans);
-                if (DesktopItemSourceLocks.isSlotLocked(player, plan.slot())
-                    || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(plan.slot())
-                    || plan.slot().isFake()
-                    || DesktopMenuBindings.isVirtualSlot(plan.menu(), plan.slot())
-                    || !plan.slot().mayPlace(carried)
-                    || !plan.menu().canDragTo(plan.slot())
-                    || !DesktopMenuBindings.canQuickCraft(plan.menu(), plan.slot(), carried)
-                    || !plan.matchesBefore()) {
-                    throw new IllegalStateException("Drag target changed or became ineligible before commit");
+                if (!allowsDrag(player, plan, offered)) {
+                    verifyDragTargets(targets, plans, false);
+                    if (!ItemStack.matches(carried, player.inventoryMenu.getCarried()))
+                        throw new IllegalStateException("Rejected drag changed the cursor");
+                    return false;
                 }
-                if (plan.unchanged()) {
-                    continue;
+                int existing = plan.before().getCount();
+                int placement = DesktopMenuBindings.quickCraftPlaceCount(
+                    plan.menu(), plan.slot(), plans.size(), quickCraftType, offered);
+                int maximum = slotCapacity(plan.menu(), plan.slot(), offered);
+                int inserted = Math.max(0, Math.min(maximum, saturatingAdd(existing, placement)) - existing);
+                if (!clone) {
+                    inserted = Math.min(inserted, remaining);
+                    remaining -= inserted;
+                }
+                if (inserted > 0) plan.expect(carried.copyWithCount(existing + inserted));
+            }
+
+            verifyDragTargets(targets, plans, false);
+            for (int index = 0; index < plans.size(); index++) {
+                var plan = plans.get(index);
+                if (plan.unchanged()) continue;
+                // Another insertion can change capacity, eligibility or the logical slot
+                // backing a still-visible cell. Never write through a stale slot reference.
+                if (!allowsDrag(player, plan, offered)
+                    || plan.expected().getCount() > slotCapacity(plan.menu(), plan.slot(), offered)
+                    || !ItemStack.matches(carried, offered)
+                    || !ItemStack.matches(carried, player.inventoryMenu.getCarried())
+                    || !dragTargetBound(targets.get(index), plan) || !plan.matchesBefore()) {
+                    throw new IllegalStateException("Drag target or cursor changed before commit");
                 }
                 withMenuNetworkSession(player, sessions, plan.menu(), () ->
                     plan.slot().setByPlayer(plan.expected(), plan.before())
                 );
-                if (!plan.matchesExpected()) {
+                if (!plan.matchesExpected())
                     throw new IllegalStateException("Drag target did not accept the verified stack");
-                }
-                if (!ItemStack.matches(carried, player.inventoryMenu.getCarried())) {
-                    throw new IllegalStateException("Drag target callback changed the canonical cursor");
-                }
             }
 
-            // A later custom-slot callback can mutate an earlier target (or an earlier callback can
-            // mutate a target that has not run yet). Verify the complete pre-snapshotted target set
-            // as one transaction before committing the shared cursor.
-            verifyDragTargets(plans);
-            if (!ItemStack.matches(carried, player.inventoryMenu.getCarried())) {
+            verifyDragTargets(targets, plans, true);
+            if (!ItemStack.matches(carried, player.inventoryMenu.getCarried()))
                 throw new IllegalStateException("Drag cursor changed before remainder commit");
-            }
 
+            ItemStack carriedAfter = carried.copyWithCount(remaining);
             setSharedCarried(player, sessions, carriedAfter);
-            if (!ItemStack.matches(carriedAfter, player.inventoryMenu.getCarried())) {
+            if (!ItemStack.matches(carriedAfter, player.inventoryMenu.getCarried()))
                 throw new IllegalStateException("Drag cursor did not accept the verified remainder");
+            verifyDragTargets(targets, plans, true);
+            return true;
+        } catch (RuntimeException failure) {
+            try {
+                rollback(player, sessions).rollbackDrag(plans, carried, clone);
+            } catch (RuntimeException rollbackFailure) {
+                if (failure != rollbackFailure) failure.addSuppressed(rollbackFailure);
             }
-            verifyDragTargets(plans);
-            broadcastGesture(player, sessions);
-        }, () -> rollback(player, sessions).rollbackDrag(
-            plans,
-            carried,
-            quickCraftType == AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE
-        ))) {
-            return;
-        }
-        DesktopDebug.trace(
-            "server drag slots player={} type={} targets={} carriedBefore={} carriedAfter={}",
-            player.getName().getString(), quickCraftType, targets.size(), carried, carriedAfter
-        );
-    }
-
-    private static void verifyDragTargets(List<SlotMutationPlan> plans) {
-        verifyDragPhysicalTargets(plans);
-        for (SlotMutationPlan plan : plans) {
-            if (!plan.matchesExpected()) {
-                throw new IllegalStateException("Drag target transaction changed after its verified commit");
-            }
+            throw failure;
         }
     }
 
-    private static void verifyDragPhysicalTargets(List<SlotMutationPlan> plans) {
-        IdentityHashMap<Object, Set<Integer>> physicalSlots = new IdentityHashMap<>();
-        for (SlotMutationPlan plan : plans) {
-            if (!plan.claim(physicalSlots)) {
-                throw new IllegalStateException("Drag target physical identity changed or became aliased");
-            }
+    private static boolean allowsDrag(ServerPlayer player, SlotMutationPlan plan, ItemStack carried) {
+        Slot slot = plan.slot();
+        return !DesktopItemSourceLocks.isSlotLocked(player, slot)
+            && com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot)
+            && !slot.isFake() && !DesktopMenuBindings.isVirtualSlot(plan.menu(), slot)
+            && (!slot.hasItem() || ItemStack.isSameItemSameComponents(slot.getItem(), carried))
+            && slot.mayPlace(carried) && plan.menu().canDragTo(slot)
+            && DesktopMenuBindings.canQuickCraft(plan.menu(), slot, carried);
+    }
+
+    private static boolean dragTargetBound(AuthorizedSlot target, SlotMutationPlan plan) {
+        return DesktopMenuBindings.slot(plan.menu(), target.reference().slotIndex()) == plan.slot() && plan.stillBound();
+    }
+
+    private static void verifyDragTargets(List<AuthorizedSlot> targets, List<SlotMutationPlan> plans, boolean committed) {
+        // Physical identities were distinct at capture. Matching each original identity
+        // also establishes uniqueness without allocating a new owner map on every write.
+        for (int index = 0; index < plans.size(); index++) {
+            var plan = plans.get(index);
+            if (!dragTargetBound(targets.get(index), plan) || !(committed ? plan.matchesExpected() : plan.matchesBefore()))
+                throw new IllegalStateException("Drag target changed during the transaction");
         }
     }
 
