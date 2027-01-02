@@ -4156,7 +4156,8 @@ public final class DesktopContainerSessions {
         DesktopCustomPayload payload, com.salts_inventory_update.api.server.desktop.DesktopStorageAction storageAction) {
         var menu = session == null ? player.inventoryMenu : session.menu;
         boolean carrying = !player.inventoryMenu.getCarried().isEmpty();
-        if (player.containerMenu != player.inventoryMenu || carrying && !storageAction.acceptsCarried()
+        if (player.containerMenu != player.inventoryMenu || carrying && (!storageAction.acceptsCarried()
+                || DesktopFavorites.isFavorite(player.inventoryMenu.getCarried()))
                 || session != null && !menu.getCarried().isEmpty()) return;
         // A manual menu must not opt back into automatic deposits as a machine.
         if (DesktopSortSlots.manualOnly(menu)) return;
@@ -4176,8 +4177,9 @@ public final class DesktopContainerSessions {
                         : new SlotSource(session.sessionId, menu, source, session);
                     moveSortStack(player, sessions, origin, toStorage ? menu : player.inventoryMenu, targets, budget, onePerSource);
                 }, (owner, slot) -> {
-                    if (!sessions.allowOperation(player, "click", 1.0D)) return false;
                     boolean outside = slot == AbstractContainerMenu.SLOT_CLICKED_OUTSIDE;
+                    if (!outside && DesktopFavorites.isFavorite(serverSlotStack(owner, slot))) return false;
+                    if (!sessions.allowOperation(player, "click", 1.0D)) return false;
                     clickMenu(0, player, sessions, owner, slot, outside ? 0 : 1,
                         outside ? ClickType.PICKUP : ClickType.THROW, player.inventoryMenu.getCarried());
                     return true;
@@ -4461,6 +4463,9 @@ public final class DesktopContainerSessions {
         List<Slot> targets, QuickMoveWorkBudget workBudget, boolean sortExtraction, boolean onePerSource
     ) {
         Slot sourceSlot = source.slot;
+        // Storage integrations can select player and hotbar sources separately
+        // from the storage-side list filtered by inventorySortSlots.
+        if (DesktopFavorites.isFavorite(sourceSlot.getItem())) return false;
         boolean nativeResult = isVanillaResultSource(source, sourceSlot.index);
         if (!com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(sourceSlot) || sourceSlot.isFake() && !nativeResult
             || DesktopMenuBindings.isVirtualSlot(source.menu, sourceSlot) || !sourceSlot.hasItem() || !sourceSlot.mayPickup(player)) {
@@ -5066,12 +5071,12 @@ public final class DesktopContainerSessions {
             return;
         }
 
-        send(player, new DesktopSlotPayload(
-            session.sessionId,
-            slotIndex,
-            session.menu.getStateId(),
-            resultSlot.getItem().copy()
-        ));
+        // This direct sync bypasses AbstractContainerMenu.broadcastChanges. Its delta
+        // baseline must still reflect what the client saw. Otherwise a deferred result
+        // going from four planks to empty and back to four loses the final update.
+        ItemStack snapshot = resultSlot.getItem().copy();
+        send(player, new DesktopSlotPayload(session.sessionId, slotIndex, craftingMenu.getStateId(), snapshot));
+        craftingMenu.setRemoteSlot(slotIndex, snapshot);
     }
 
     private static void syncMerchantOffers(ServerPlayer player, Session session) {

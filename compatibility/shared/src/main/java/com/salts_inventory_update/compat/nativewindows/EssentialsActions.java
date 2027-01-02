@@ -36,6 +36,7 @@ final class EssentialsActions implements DesktopStorageAction {
     private final Field allowEmpty, armor;
     private final boolean restock, dump;
     private final Set<?> ignoredSlots, ignoredMenus, ignoredTypes;
+    private final Predicate<ItemStack> protectedItem;
     final Equivalence<ItemStack> items;
 
     static Class<?> type(String name) throws ClassNotFoundException {
@@ -43,14 +44,20 @@ final class EssentialsActions implements DesktopStorageAction {
     }
 
     static EssentialsActions bind(BiPredicate<ItemStack, ItemStack> matches) {
+        return bind(matches, stack -> false);
+    }
+
+    static EssentialsActions bind(BiPredicate<ItemStack, ItemStack> matches, Predicate<ItemStack> protectedItem) {
         try {
-            return new EssentialsActions(matches);
+            return new EssentialsActions(matches, protectedItem);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Unsupported Inventory Essentials controls", failure);
         }
     }
 
-    private EssentialsActions(BiPredicate<ItemStack, ItemStack> matches) throws ReflectiveOperationException {
+    private EssentialsActions(BiPredicate<ItemStack, ItemStack> matches, Predicate<ItemStack> protectedItem)
+            throws ReflectiveOperationException {
+        this.protectedItem = protectedItem;
         active = type("InventoryEssentialsConfig").getMethod("getActive");
         var config = active.getReturnType();
         options.put(SINGLE, config.getField("enableSingleTransfer"));
@@ -106,7 +113,7 @@ final class EssentialsActions implements DesktopStorageAction {
     }
 
     boolean eligible(Slot slot) {
-        return slot != null && !ignoredSlots.contains(slot.getClass().getName());
+        return slot != null && !ignoredSlots.contains(slot.getClass().getName()) && !protectedItem.test(slot.getItem());
     }
 
     boolean related(Slot a, Slot b, boolean separateHotbar) {

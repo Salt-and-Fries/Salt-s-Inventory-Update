@@ -9,6 +9,7 @@ import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.GuiGraphics;
 import com.google.gson.Gson;
 import com.salts_inventory_update.api.client.desktop.*;
+import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.*;
 import java.io.InputStreamReader;
@@ -113,13 +114,13 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register(MysticCodeSources.MOD, MysticCodeSources::initialize);
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerActions::initialize);
         if (DesktopEnvironment.isModLoaded("invtweaks")) CompatibilityRegistrations.register("invtweaks", () -> {
-            var playerSort = RefoxedSort.bind(false);
+            var playerSort = RefoxedSort.bind(false, DesktopItemSources::isFavorite);
             DesktopServerApi.registerPlayerPayload(ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "invtweaks/player"), playerSort::handle);
             DesktopServerApi.registerStorageAction(ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "invtweaks/storage"),
                 RefoxedStorage.bind(false, playerSort));
         });
         if (DesktopEnvironment.isModLoaded("inventoryessentials")) CompatibilityRegistrations.register("inventoryessentials", () -> {
-            var rules = EssentialsActions.bind(net.minecraft.world.item.ItemStack::isSameItemSameComponents);
+            var rules = EssentialsActions.bind(net.minecraft.world.item.ItemStack::isSameItemSameComponents, DesktopItemSources::isFavorite);
             DesktopServerApi.registerStorageAction(ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "inventoryessentials/menu"), rules);
             DesktopServerApi.registerPlayerPayload(ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "inventoryessentials/armor"),
                 (player, data) -> rules.equip(player, data, (slot, item) -> slot.setByPlayer(item, slot.getItem().copy())));
@@ -550,7 +551,9 @@ public final class ReviewedNativeWindows {
                                 ? null : new byte[]{op, (byte) slot});
                         }
                         @Override protected boolean drop(DesktopInputContext<AbstractContainerMenu, Void> c, int slot) {
-                            return c.clickSlot(slot, 1, net.minecraft.world.inventory.ClickType.THROW);
+                            var target = c.menuSlot(slot);
+                            return target != null && !DesktopItemSources.isFavorite(target.getItem())
+                                && c.clickSlot(slot, 1, net.minecraft.world.inventory.ClickType.THROW);
                         }
                         @Override protected boolean pick(DesktopInputContext<AbstractContainerMenu, Void> c, int slot, int button) {
                             return c.clickSlot(slot, button, net.minecraft.world.inventory.ClickType.PICKUP);

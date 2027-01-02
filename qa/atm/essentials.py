@@ -23,6 +23,8 @@ def extra_checks(version, loader):
     if version == "1.20.1":
         return {"essentials-legacy-operations-rejected"}
     checks = {"essentials-restock-server", "essentials-dump-server", "essentials-refill-server"}
+    if version == "1.21.1":
+        checks.update({"essentials-favorite-transfer-server", "essentials-favorite-retained"})
     if version == "1.21.1" and loader == "neoforge":
         checks.update({"essentials-drop-priority", "essentials-bulk-server"})
     if version != "1.21.1":

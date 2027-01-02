@@ -28042,6 +28042,23 @@ public final class InWorldGameplayHarness {
                 add("essentials-bulk-sync", () -> server(() -> matches(serverMenu(), player(), 0, 0, 0)),
                     InWorldGameplayHarness::taskDone, () -> check("essentials-bulk-server", Boolean.TRUE.equals(task.join())), 4);
             }
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                seed("favorites", 0, 4, 3, 0);
+                add("essentials-favorite-mark", () -> {
+                    var inventory = windowKind("INVENTORY");
+                    clickWindowControl(inventory, "FAVORITE");
+                    pickPlayer(10);
+                    clickWindowControl(inventory, "FAVORITE");
+                    call(screen(), "setFocusedWindow", activeWindow);
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations() && marked(mc.player.getInventory().getItem(10)),
+                    () -> {}, 6);
+                verify("favorite-transfer", () -> input("BulkTransferAll", true, 9), 4, 3, 0);
+                add("essentials-favorite-drop", () -> input("BulkDrop", true, 10),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+                add("essentials-favorite-sync", () -> server(() -> matches(serverMenu(), player(), 4, 3, 0)
+                        && marked(player().getInventory().getItem(10))),
+                    InWorldGameplayHarness::taskDone, () -> check("essentials-favorite-retained", Boolean.TRUE.equals(task.join())), 4);
+            }
             seed("initial", 32, 4, 3, 5);
             verify("single", () -> input("SingleTransfer", true, 9), 33, 6, 5);
             verify("reverse", () -> input("SingleTransfer", false, 0), 32, 7, 5);

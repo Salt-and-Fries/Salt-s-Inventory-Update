@@ -11,6 +11,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
+import com.salts_inventory_update.internal.desktop.DesktopFavorites;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
 
 /** Protection for items backing detached inventory sessions, including inferred native hosts.
@@ -58,6 +59,8 @@ public final class DesktopItemSources {
     public static boolean isOffhandSlotLocked(Player player) { return isInventorySlotLocked(player, Inventory.SLOT_OFFHAND); }
     public static boolean isHandLocked(Player player, InteractionHand hand) { return hand == InteractionHand.MAIN_HAND ? isSelectedSlotLocked(player) : isOffhandSlotLocked(player); }
     public static boolean isSlotLocked(Player player, @Nullable Slot slot) { return DesktopItemSourceLocks.isSlotLocked(player, slot); }
+    /** Exclude marked stacks from automated transfers and sorting. They can still be picked up by hand. */
+    public static boolean isFavorite(ItemStack stack) { return DesktopFavorites.isFavorite(stack); }
     public static boolean hasLockedSourceInRange(Player player, int from, int to) { return DesktopItemSourceLocks.hasLockedSourceInRange(player, from, to); }
     public static boolean matchesLockedSource(Player player, ItemStack stack) { return DesktopItemSourceLocks.matchesLockedSource(player, stack); }
     public static boolean anyLockedSourceMatches(Player player, Predicate<ItemStack> predicate) { return DesktopItemSourceLocks.anyLockedSourceMatches(player, predicate); }

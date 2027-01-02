@@ -7,27 +7,35 @@ import java.lang.reflect.Method;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 /** Use the publisher's per-player categories, rules and comparator. No client-provided item data. */
 final class RefoxedSort {
     static final int SLOTS = 36;
     private final Method categories, rules, locked, allowedOrder, sort;
+    private final Predicate<ItemStack> protectedItem;
 
     static Class<?> type(String name) throws ClassNotFoundException {
         return Class.forName("invtweaks." + name, false, RefoxedSort.class.getClassLoader());
     }
 
     static RefoxedSort bind(boolean legacy) {
+        return bind(legacy, stack -> false);
+    }
+
+    static RefoxedSort bind(boolean legacy, Predicate<ItemStack> protectedItem) {
         try {
-            return new RefoxedSort(legacy);
+            return new RefoxedSort(legacy, protectedItem);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Unsupported Inventory Tweaks sorting API", error);
         }
     }
 
-    private RefoxedSort(boolean legacy) throws ReflectiveOperationException {
+    private RefoxedSort(boolean legacy, Predicate<ItemStack> protectedItem) throws ReflectiveOperationException {
+        this.protectedItem = protectedItem;
         var config = type("config.InvTweaksConfig");
         var sorting = type("util.Sorting");
         categories = config.getMethod("getPlayerCats", Player.class);
@@ -65,7 +73,7 @@ final class RefoxedSort {
         for (int i = 0; i < SLOTS; i++) {
             var slot = player.inventoryMenu.getSlot(i < 9 ? 36 + i : i);
             if (!slot.isActive() || slot.container != player.getInventory() || !slot.mayPickup(player)
-                    || DesktopItemSources.isInventorySlotLocked(player, i)) reserved.add(i);
+                    || protectedItem.test(slot.getItem()) || DesktopItemSources.isInventorySlotLocked(player, i)) reserved.add(i);
         }
         // The native implementation uses binary search, including in category and fallback passes.
         reserved.sort((it.unimi.dsi.fastutil.ints.IntComparator) null);
