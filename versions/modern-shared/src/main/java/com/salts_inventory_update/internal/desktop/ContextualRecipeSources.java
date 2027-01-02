@@ -8,7 +8,8 @@ import net.minecraft.world.inventory.Slot;
 public final class ContextualRecipeSources {
     private static final int[] PROTECTED_PLAYER_SLOTS = {0, 5, 6, 7, 8, 45};
     private ContextualRecipeSources() { }
-    public static boolean eligible(Player player, Slot slot, boolean allowEmpty) {
+    /** Returning a borrowed ingredient checks placement with the incoming stack, not the empty cell. */
+    public static boolean canAccess(Player player, Slot slot) {
         if (slot == null || !slot.isActive() || slot.isFake() || !slot.mayPickup(player) || DesktopItemSourceLocks.isSlotLocked(player, slot)) return false;
         // Armor/offhand use the equipment container, so the inventory-index check below alone
         // cannot distinguish them from an ordinary open storage container or a menu alias.
@@ -17,9 +18,12 @@ public final class ContextualRecipeSources {
             Slot protectedSlot = player.inventoryMenu.slots.get(index);
             if (slot.container == protectedSlot.container && slot.getContainerSlot() == protectedSlot.getContainerSlot()) return false;
         }
-        if (slot.getItem().isEmpty() && !allowEmpty) return false;
-        if (slot.container == player.getInventory()) return slot.getContainerSlot() >= 0 && slot.getContainerSlot() < 36;
-        if (InventoryExpansion.isExtraSlot(slot)) return true;
+        return slot.container != player.getInventory() || slot.getContainerSlot() >= 0 && slot.getContainerSlot() < 36;
+    }
+
+    public static boolean eligible(Player player, Slot slot, boolean allowEmpty) {
+        if (!canAccess(player, slot) || slot.getItem().isEmpty() && !allowEmpty) return false;
+        if (slot.container == player.getInventory() || InventoryExpansion.isExtraSlot(slot)) return true;
         return slot.mayPlace(slot.getItem());
     }
 }

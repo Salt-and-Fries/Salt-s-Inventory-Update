@@ -309,6 +309,72 @@ class InventorySortTest {
         assertEquals(3, target.count(Items.DIRT));
     }
 
+    @SuppressWarnings("unchecked")
+    private void restoreBorrowedGrid(SortWindowsTest.TestMenu grid, SortWindowsTest.TestMenu origin) throws Exception {
+        var open = sessions.getClass().getDeclaredField("sessions");
+        open.setAccessible(true);
+        ((Map<Integer, Object>) open.get(sessions)).put(7, HeadlessFixtures.serverSession(7, origin));
+        var hover = SortWindowsTest.construct("RecipeHover", 1, 1L, grid, 0L);
+        var field = hover.getClass().getDeclaredField("placements");
+        field.setAccessible(true);
+        var placements = (List<Object>) field.get(hover);
+        for (int i = 0; i < grid.slots.size(); i++) {
+            Slot target = grid.getSlot(i);
+            placements.add(SortWindowsTest.construct("HoverPlacement", target, origin.getSlot(i),
+                target.getItem().copy(), -1L, target.getItem()));
+        }
+        var restore = DesktopContainerSessions.class.getDeclaredMethod("restoreRecipeHoverIngredients",
+            ServerPlayer.class, sessions.getClass(), hover.getClass());
+        restore.setAccessible(true);
+        try { restore.invoke(null, player, sessions, hover); }
+        finally { assertTrue(placements.isEmpty(), "A second cleanup must not retry borrowed units"); }
+    }
+
+    @Test void hoverCancellationReturnsLastUnitToEmptyFilteredOrigin() throws Exception {
+        var grid = menu(1).put(0, Items.DIRT, 1);
+        var origin = storage(true, 0);
+        assertFalse(origin.getSlot(0).mayPlace(ItemStack.EMPTY));
+        restoreBorrowedGrid(grid, origin);
+        assertEquals(0, grid.total());
+        assertEquals(1, origin.count(Items.DIRT));
+        assertEquals(0, player.getInventory().countItem(Items.DIRT));
+    }
+
+    @Test void failingHoverNotificationsStillReturnEveryUnitAndReportTheFailures() {
+        var grid = menu(3).put(0, Items.DIRT, 1).put(1, Items.SAND, 1).put(2, Items.GRAVEL, 1);
+        var origin = menu(3);
+        for (int i = 0; i < 2; i++) {
+            origin.slots.set(i, new Slot(origin.storage, i, 0, 0) {
+                @Override public void set(ItemStack stack) {
+                    super.set(stack);
+                    throw new IllegalStateException("notification " + getContainerSlot());
+                }
+            });
+        }
+        var failure = assertThrows(InvocationTargetException.class, () -> restoreBorrowedGrid(grid, origin)).getCause();
+        assertEquals("notification 0", failure.getMessage());
+        assertEquals(1, failure.getSuppressed().length);
+        assertEquals("notification 1", failure.getSuppressed()[0].getMessage());
+        assertEquals(0, grid.total());
+        assertEquals(3, origin.total());
+        assertTrue(origin.getSlot(2).getItem().is(Items.GRAVEL));
+        assertEquals(0, player.getInventory().countItem(Items.DIRT));
+        assertEquals(0, player.getInventory().countItem(Items.SAND));
+    }
+
+    @Test void throwingBeforeHoverWriteUsesFallbackStorageAndReportsFailure() {
+        var grid = menu(1).put(0, Items.DIRT, 1);
+        var origin = menu(1);
+        origin.slots.set(0, new Slot(origin.storage, 0, 0, 0) {
+            @Override public void set(ItemStack stack) { throw new IllegalStateException("unavailable"); }
+        });
+        var failure = assertThrows(InvocationTargetException.class, () -> restoreBorrowedGrid(grid, origin)).getCause();
+        assertEquals("unavailable", failure.getMessage());
+        assertEquals(0, grid.total());
+        assertEquals(0, origin.total());
+        assertEquals(1, player.getInventory().countItem(Items.DIRT));
+    }
+
     @Test void hoverCancellationCanReturnTheBorrowedItemAboveTheVanillaLimit() {
         var returning = new ItemStack(Items.DIRT, 1);
         var ordinary = storage(false, 64);

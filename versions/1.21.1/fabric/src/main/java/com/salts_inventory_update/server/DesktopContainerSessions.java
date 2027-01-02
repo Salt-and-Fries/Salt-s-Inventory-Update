@@ -1547,7 +1547,7 @@ public final class DesktopContainerSessions {
             if (authorization == null) return;
             grants.put(reference.sessionId(), new HoverCleanupGrant(reference, authorization.menu(), -1));
         }
-        endRecipeHover(player, sessions);
+        if (!endRecipeHover(player, sessions)) return;
         grants.replaceAll((id, grant) -> new HoverCleanupGrant(grant.reference, grant.menu, grant.menu.getStateId()));
         HoverCleanupAuthorization previous = HOVER_CLEANUP_AUTHORIZATION.get();
         HOVER_CLEANUP_AUTHORIZATION.set(new HoverCleanupAuthorization(player, sessions, request.nonce, Map.copyOf(grants)));
@@ -3203,7 +3203,7 @@ public final class DesktopContainerSessions {
         if (authorization == null || !(authorization.menu() instanceof RecipeBookMenu<?, ?> || authorization.menu() instanceof AbstractFurnaceMenu)) return;
         if (current == null || current.epoch != payload.epoch() || current.sessionId != payload.sessionId()) {
             if (payload.action() != DesktopPackets.RECIPE_HOVER_BEGIN) return;
-            endRecipeHover(player, sessions);
+            if (!endRecipeHover(player, sessions)) return;
             current = new RecipeHover(payload.sessionId(), payload.epoch(), authorization.menu(), sessions.lifecycleTicks);
             if (!clearRecipeHoverSlots(player, sessions, current, true)) {
                 send(player, new DesktopPackets.DesktopRecipeHoverStatePayload(sessions.connectionNonce, current.sessionId, current.epoch, false, null, List.of()));
@@ -3345,38 +3345,52 @@ public final class DesktopContainerSessions {
     }
 
     private static void restoreRecipeHoverIngredients(ServerPlayer player, PlayerSessions sessions, RecipeHover hover) {
+        // Detach before callbacks can re-enter cleanup. A broken notification must not
+        // strand the rest of a borrowed grid. Report failures after every return attempt.
+        var placements = List.copyOf(hover.placements);
+        hover.placements.clear();
+        hover.ghosts = List.of();
+        try (SessionCleanup cleanup = new SessionCleanup()) {
+            for (HoverPlacement placement : placements)
+                cleanup.attempt(() -> restoreRecipeHoverIngredient(player, sessions, hover, placement, cleanup));
+        }
+    }
+
+    private static void restoreRecipeHoverIngredient(ServerPlayer player, PlayerSessions sessions,
+            RecipeHover hover, HoverPlacement placement, SessionCleanup cleanup) {
         // Only withdraw the surviving borrowed variant. Cooking may have consumed it or
         // crafting may have replaced it with a recipe remainder, which must stay owned.
-        for (HoverPlacement placement : List.copyOf(hover.placements)) {
-            ItemStack current = placement.target.getItem();
-            if (current.isEmpty() || current != placement.stackIdentity || !ItemStack.isSameItemSameComponents(current, placement.item)
-                || placement.cookingCounter >= 0 && cookingCounter(placement.target) != placement.cookingCounter) continue;
-            ItemStack returning = placement.target.remove(Math.min(current.getCount(), placement.item.getCount()));
-            try {
-                placement.target.setChanged();
-                if (returning.isEmpty()) continue;
+        ItemStack current = placement.target.getItem();
+        if (current.isEmpty() || current != placement.stackIdentity || !ItemStack.isSameItemSameComponents(current, placement.item)
+            || placement.cookingCounter >= 0 && cookingCounter(placement.target) != placement.cookingCounter) return;
+        ItemStack returning = placement.target.remove(Math.min(current.getCount(), placement.item.getCount()));
+        try {
+            cleanup.attempt(placement.target::setChanged);
+            if (returning.isEmpty()) return;
+            cleanup.attempt(() -> {
                 var origin = hoverOriginMenu(player, sessions, placement.origin);
-                if (origin != null) insertHoverReturn(origin, placement.origin, returning);
-                if (returning.isEmpty()) continue;
-                Set<Slot> excluded = new HashSet<>(recipeHoverInputSlots(hover.menu));
-                if (hover.menu instanceof AbstractFurnaceMenu) { excluded.add(hover.menu.getSlot(1)); excluded.add(hover.menu.getSlot(2)); }
-                var storage = new LinkedHashMap<Slot, AbstractContainerMenu>();
-                contextualRecipeSourcePool(player, sessions, hover.menu, excluded, storage);
-                for (var entry : storage.entrySet()) {
-                    if (entry.getKey() == placement.origin) continue;
-                    insertHoverReturn(entry.getValue(), entry.getKey(), returning);
-                    if (returning.isEmpty()) break;
-                }
-            } finally {
-                // A failing destination must not discard a unit already removed from the grid.
-                if (!returning.isEmpty()) player.drop(returning.copy(), false, false);
+                if (origin != null) withMenuNetworkSession(player, sessions, origin,
+                    () -> insertHoverReturn(origin, placement.origin, returning));
+            });
+            if (returning.isEmpty()) return;
+            Set<Slot> excluded = new HashSet<>(recipeHoverInputSlots(hover.menu));
+            if (hover.menu instanceof AbstractFurnaceMenu) { excluded.add(hover.menu.getSlot(1)); excluded.add(hover.menu.getSlot(2)); }
+            var storage = new LinkedHashMap<Slot, AbstractContainerMenu>();
+            contextualRecipeSourcePool(player, sessions, hover.menu, excluded, storage);
+            for (var entry : storage.entrySet()) {
+                if (entry.getKey() == placement.origin) continue;
+                cleanup.attempt(() -> withMenuNetworkSession(player, sessions, entry.getValue(),
+                    () -> insertHoverReturn(entry.getValue(), entry.getKey(), returning)));
+                if (returning.isEmpty()) break;
             }
+        } finally {
+            // A failing destination must not discard a unit already removed from the grid.
+            if (!returning.isEmpty()) player.drop(returning.copy(), false, false);
         }
-        hover.placements.clear(); hover.ghosts = List.of();
     }
 
     private static @Nullable AbstractContainerMenu hoverOriginMenu(ServerPlayer player, PlayerSessions sessions, Slot origin) {
-        if (!com.salts_inventory_update.internal.desktop.ContextualRecipeSources.eligible(player, origin, true)) return null;
+        if (!com.salts_inventory_update.internal.desktop.ContextualRecipeSources.canAccess(player, origin)) return null;
         if (DesktopMenuBindings.all(player.inventoryMenu).contains(origin)
             && !DesktopMenuBindings.isVirtualSlot(player.inventoryMenu, origin)) return player.inventoryMenu;
         for (Session session : sessions.sessions.values()) {
@@ -3412,13 +3426,15 @@ public final class DesktopContainerSessions {
         send(player, new DesktopPackets.DesktopRecipeHoverStatePayload(sessions.connectionNonce, hover.sessionId, hover.epoch, true, hover.recipeIndex, hover.ghosts));
     }
 
-    private static void endRecipeHover(ServerPlayer player, PlayerSessions sessions) {
+    private static boolean endRecipeHover(ServerPlayer player, PlayerSessions sessions) {
         RecipeHover hover = sessions.recipeHover;
-        if (hover == null) return;
+        if (hover == null) return true;
         sessions.recipeHover = null;
-        withMenuNetworkSession(player, sessions, hover.menu, () -> restoreRecipeHoverIngredients(player, sessions, hover));
+        boolean restored = runGestureMutation(player, sessions, "recipe-hover-return", () ->
+            withMenuNetworkSession(player, sessions, hover.menu, () -> restoreRecipeHoverIngredients(player, sessions, hover)));
         send(player, new DesktopPackets.DesktopRecipeHoverStatePayload(sessions.connectionNonce, hover.sessionId, hover.epoch, false, null, List.of()));
         broadcastGesture(player, sessions);
+        return restored;
     }
 
     private record HoverRequirement(Slot target, net.minecraft.world.item.crafting.Ingredient ingredient) { }
@@ -3654,7 +3670,7 @@ public final class DesktopContainerSessions {
                 stageRecipeHover(player, sessions, hover);
                 matchingPreview = matchesCookingHover(hover, furnace, payload.recipeId());
                 if (!matchingPreview) return;
-            } else endRecipeHover(player, sessions);
+            } else if (!endRecipeHover(player, sessions)) return;
         }
         Slot input = furnace.getSlot(0), fuel = furnace.getSlot(1), output = furnace.getSlot(2);
         if (!input.getItem().isEmpty() && !recipe.getIngredients().getFirst().test(input.getItem())
