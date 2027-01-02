@@ -724,7 +724,7 @@ final class DesktopApiViewsTest {
         set(screen, "apiKeyboardFocusWindow", view(screen, new Object(), editor));
         ItemStack held = new ItemStack(net.minecraft.world.item.Items.DIRT, 7);
         set(screen, "sharedCarried", held);
-        assertEquals(true, invoke(screen, "keyPressed", org.lwjgl.glfw.GLFW.GLFW_KEY_Q, 0, 0));
+        assertEquals(true, invoke(screen, "keyPressed", (int) 'Q', 0, 0));
         assertEquals(1, keys.get());
         assertEquals(false, invoke(screen, "apiWantsTextInput"));
         assertSame(held, field(screen, "sharedCarried"));

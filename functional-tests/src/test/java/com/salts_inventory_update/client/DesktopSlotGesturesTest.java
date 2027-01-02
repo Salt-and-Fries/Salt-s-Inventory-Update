@@ -421,6 +421,29 @@ final class DesktopSlotGesturesTest {
         assertEquals(4, incompatible.slots.get(0).getItem().getCount());
     }
 
+    @Test
+    void secondViewOfOneStorageCellDoesNotSpendTheLastDragTarget() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(MOUSE_1211);
+        var screen = screen(2);
+        var first = new TestMenu(2);
+        var second = new TestMenu(2);
+        // Menu slot 1 in a second window exposes the first window's storage cell 0.
+        Slot alias = new Slot(first.getSlot(0).container, 0, 18, 0);
+        second.slots.set(1, alias);
+        Object start = hit(first, 0);
+        Object repeated = nested("SlotHit", alias, 1, 18, 0, second, 6);
+        Object end = hit(first, 1);
+        Object drag = nested("DragDistribution", leftButton(), AbstractContainerMenu.QUICKCRAFT_TYPE_GREEDY);
+        invoke(drag, "add", start);
+        invoke(drag, "add", repeated);
+        assertEquals(1, invoke(drag, "size"));
+        assertEquals(true, invoke(drag, "contains", repeated));
+        assertEquals(true, invoke(screen, "canAddDragDistributionSlot", drag, end));
+        invoke(drag, "add", end);
+        assertEquals(List.of(start, end), invoke(drag, "slots"));
+        assertEquals(List.of(start, end), invoke(screen, "previewDragTargets", drag));
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {2, 3, 7, 17, 32, 63, 64})
     void asynchronousCursorReductionAcrossDifferentMenusNeverOverAllocates(int count) throws Exception {

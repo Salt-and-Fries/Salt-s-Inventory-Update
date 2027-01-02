@@ -19800,6 +19800,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         private final int button;
         private final int quickCraftType;
         private final LinkedHashMap<SlotKey, SlotHit> slots = new LinkedHashMap<>();
+        private final Set<PhysicalSlotKey> visited = new HashSet<>();
 
         private DragDistribution(int button, int quickCraftType) {
             this.button = button;
@@ -19816,13 +19817,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         private void add(SlotHit hit) {
             SlotKey key = SlotKey.of(hit);
-            if (this.slots.containsKey(key) || this.slots.size() < DesktopPackets.MAX_GESTURE_SLOTS) {
-                this.slots.putIfAbsent(key, hit);
+            // Retain the first route to each storage cell. A second window may wrap the
+            // same inventory with different menu and slot IDs.
+            if (this.slots.size() < DesktopPackets.MAX_GESTURE_SLOTS && !this.slots.containsKey(key)
+                    && this.visited.add(PhysicalSlotKey.of(hit.menu(), hit.slot()))) {
+                this.slots.put(key, hit);
             }
         }
 
         private boolean contains(SlotHit hit) {
-            return this.slots.containsKey(SlotKey.of(hit));
+            return this.slots.containsKey(SlotKey.of(hit)) || this.visited.contains(PhysicalSlotKey.of(hit.menu(), hit.slot()));
         }
 
         private @Nullable SlotHit hitFor(Slot slot) {

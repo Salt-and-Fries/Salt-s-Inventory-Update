@@ -3,11 +3,13 @@ package com.salts_inventory_update.client;
 import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
+import com.salts_inventory_update.internal.desktop.PhysicalSlotKey;
 
 import com.salts_inventory_update.platform.fabric.api.client.networking.v1.ClientPlayNetworking;
 import java.security.SecureRandom;
 import java.util.ArrayDeque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -670,12 +672,15 @@ public final class DesktopContainerClient {
                         session, auth.token(), auth.stateId(), 0, first.slotIndex(), deferred.button(), ClickType.PICKUP.name(), ItemStack.EMPTY);
                 }
                 resolved = new ArrayList<>(targets.size());
+                // A mod can rebind a slot while an earlier mutation is in flight.
+                Set<PhysicalSlotKey> visited = new HashSet<>();
                 for (SlotTarget target : targets) {
                     var menu = target.sessionId() == DesktopPackets.PLAYER_MENU_SESSION
                         ? player.inventoryMenu : hostedMenu(target.sessionId());
                     Slot slot = menu == null ? null : DesktopMenuBindings.slot(menu, target.slotIndex());
                     if (slot == null) return null;
-                    if (!InventoryDesktopScreen.canDragDistributeTo(player, menu, slot, cursor)) continue;
+                    if (!InventoryDesktopScreen.canDragDistributeTo(player, menu, slot, cursor)
+                            || !visited.add(PhysicalSlotKey.of(menu, slot))) continue;
                     resolved.add(target);
                     if (quickCraftType != AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE
                             && resolved.size() >= cursor.getCount()) break;
