@@ -2835,9 +2835,9 @@ public final class InWorldGameplayHarness {
     }
 
     private static Object titleHint(int x, int y) {
-        Object window = call(screen(), "windowAt", (double) x, (double) y);
-        if (!VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) return call(screen(), "clippedTitleAt", window, x, y);
-        Object header = call(screen(), "headerAt", window, x, y);
+        if (!VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+            return call(screen(), "clippedTitleAt", call(screen(), "windowAt", (double) x, (double) y), x, y);
+        Object header = TitlePriorityProbe.hit(x, y);
         return header == null ? null : call(header, "title");
     }
 
@@ -2888,6 +2888,16 @@ public final class InWorldGameplayHarness {
         private static final String OPTION = "prioritizeWindowButtonsOverTitle";
         private static final String ID = "prioritize_window_buttons_over_title";
 
+        static Object hit(double x, double y) {
+            return call(screen(), "headerAt", call(screen(), "windowAt", x, y), (int)x, (int)y);
+        }
+
+        static void enabled(boolean value) {
+            var config = SaltsInventoryConfig.get();
+            try { config.getClass().getField(OPTION).setBoolean(config, value); }
+            catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+        }
+
         static void config() {
             add("title-priority-setting", () -> {
                 setNativeScreen(com.salts_inventory_update.client.WindowedInventoryClient.createConfigScreen(null));
@@ -2923,11 +2933,10 @@ public final class InWorldGameplayHarness {
             try {
                 Field size = activeWindow.getClass().getDeclaredField("width");
                 size.setAccessible(true);
-                Field option = SaltsInventoryConfig.get().getClass().getField(OPTION);
                 try {
                     size.setInt(activeWindow, threshold);
                     check("title-priority-original", (boolean)call(call(screen(), "titleBarLayout", activeWindow), "compact"));
-                    option.setBoolean(SaltsInventoryConfig.get(), true);
+                    enabled(true);
                     var layout = call(screen(), "titleBarLayout", activeWindow);
                     check("title-priority-last-character", shortest.equals(call(layout, "displayTitle"))
                             && LinkedStorageProbe.actions(LinkedStorageProbe.header()).equals(wide));
@@ -2946,7 +2955,7 @@ public final class InWorldGameplayHarness {
                             && title.getString().equals(call(call(screen(), "titleBarLayout", activeWindow), "displayTitle")));
                 } finally {
                     size.setInt(activeWindow, width);
-                    option.setBoolean(SaltsInventoryConfig.get(), false);
+                    enabled(false);
                 }
             } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
         }
@@ -43487,9 +43496,24 @@ public final class InWorldGameplayHarness {
     private static void mekanismInfuserPanels() {
         addExtensionHover("mek-infuser", () -> activeWindow);
         var owner = new DesktopWindowBounds[1];
+        add("mek-infuser-button-priority", () -> {
+            owner[0] = mekOwner();
+            hudPointerOutside();
+            TitlePriorityProbe.enabled(true);
+        }, () -> true, () -> {
+            var layout = call(screen(), "titleBarLayout", activeWindow);
+            var controls = (List<?>)call(layout, "controls");
+            var bounds = mekOwner();
+            var title = (String)call(layout, "displayTitle");
+            check("mek-infuser-priority-controls", owner[0].equals(bounds) && !(boolean)call(layout, "compact")
+                    && controls.size() > 2 && bounds.x() + 6 + mc.font.width(title) <= number(controls.get(0), "x"));
+            check("mek-infuser-priority-name", call(layout, "fullTitle").equals(titleHint(bounds.x() + 8, bounds.y() + 8)));
+            capture("mek-infuser-button-priority");
+        }, 6);
         var original = new DesktopNativeLayout[1];
         var input = new double[1][];
         add("mek-infuser-configuration", () -> {
+            TitlePriorityProbe.enabled(false);
             owner[0] = mekOwner();
             original[0] = machineLayout();
             var cell = mekanismView().slots().stream().filter(s -> s.active() && !s.player()
@@ -43551,7 +43575,7 @@ public final class InWorldGameplayHarness {
                     .filter(control -> "ELLIPSIS".equals(call(control, "control").toString())).findFirst().orElseThrow();
             more[0] = number(rect, "x") + 4.0;
             more[1] = number(rect, "y") + 4.0;
-            check("mek-infuser-more-visible", call(screen(), "windowControlAt", more[0], more[1]) != null);
+            check("mek-infuser-more-visible", "ELLIPSIS".equals(call(TitlePriorityProbe.hit(more[0], more[1]), "control").toString()));
             var r = mekanismPanel(1);
             int x = owner[0].x() + r.x() + r.source().width() / 2;
             int y = owner[0].y() + r.y() + 10;
@@ -43565,14 +43589,14 @@ public final class InWorldGameplayHarness {
             check("mek-infuser-slot-covered", call(screen(), "slotAt", input[0][0], input[0][1]) == null);
             check("mek-infuser-header-covered", machineLayout().exteriorSourceAt(more[0] - owner[0].x(), more[1] - owner[0].y())
                     .filter(p -> p.regionId().equals("mek-window-1")).isPresent()
-                    && call(screen(), "windowControlAt", more[0], more[1]) == null);
+                    && TitlePriorityProbe.hit(more[0], more[1]) == null);
             check("mek-infuser-owner-stable", owner[0].equals(mekOwner()));
         }, 6);
         add("mek-infuser-dismiss", () -> closeMekanismPanel(1),
                 () -> machineLayout().regions().stream().noneMatch(r -> r.id().equals("mek-window-1")),
                 () -> {
                     check("mek-infuser-sibling-survives", mekanismPanel(0).y() == target[0] && owner[0].equals(mekOwner()));
-                    check("mek-infuser-more-restored", call(screen(), "windowControlAt", more[0], more[1]) != null);
+                    check("mek-infuser-more-restored", "ELLIPSIS".equals(call(TitlePriorityProbe.hit(more[0], more[1]), "control").toString()));
                 }, 6);
         // Leave the first panel open for the fixture's normal owner-close and session checks.
     }
