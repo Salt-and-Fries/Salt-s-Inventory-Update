@@ -3565,10 +3565,68 @@ public final class InWorldGameplayHarness {
         FastPointerProbe.schedule();
         WindowPointerProbe.schedule();
         HandBoundaryProbe.schedule();
+        if (!MouseServer.remote && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) HoverReturnProbe.schedule();
         add("mouse-actions-complete", InWorldGameplayHarness::closeWindows,
             () -> MouseHandProbe.idle() && sessions().isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty(),
             () -> check("mouse-actions-restored", !mc.player.isUsingItem() && !mc.gameMode.isDestroying()
                 && !(boolean) field(SaltsInventoryConfig.get(), "mouseHeldItemUse")), 4);
+    }
+
+    /** Go through the desktop preview packets, including a recipe change while stock is borrowed. */
+    private static final class HoverReturnProbe {
+        private static int grid(net.minecraft.world.inventory.InventoryMenu menu) {
+            int count = 0;
+            for (int slot = 1; slot <= 4; slot++) {
+                var item = menu.getSlot(slot).getItem();
+                if (!item.isEmpty() && !item.is(Items.OAK_PLANKS)) return -1;
+                count += item.getCount();
+            }
+            return count;
+        }
+
+        private static void inspect(String name, int used) {
+            add(name + "-server", () -> server(() -> {
+                var player = player();
+                return grid(player.inventoryMenu) == used && player.getInventory().countItem(Items.OAK_PLANKS) == 7 - used
+                    && player.inventoryMenu.getCarried().isEmpty();
+            }), InWorldGameplayHarness::taskDone, () ->
+                check(name + "-conserved", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
+        }
+
+        private static void schedule() {
+            add("hover-stock-reset", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null && MouseHandProbe.idle(), () -> {}, 6);
+            add("hover-stock-open", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                    () -> windowKind("CHARACTER") != null, () -> {}, 6);
+            add("hover-stock-seed", () -> server(() -> {
+                command("recipe give @a minecraft:crafting_table");
+                command("recipe give @a minecraft:stick");
+                player().getInventory().clearContent();
+                player().getInventory().setItem(9, new ItemStack(Items.OAK_PLANKS, 6));
+                player().inventoryMenu.getSlot(1).set(new ItemStack(Items.OAK_PLANKS));
+                player().inventoryMenu.broadcastFullState();
+                return true;
+            }), () -> taskDone() && grid(mc.player.inventoryMenu) == 1 && mc.player.getInventory().countItem(Items.OAK_PLANKS) == 6,
+                    () -> {}, 8);
+            add("hover-stock-clear", () -> check("hover-stock-request", (boolean)call(DesktopContainerClient.class, "beginRecipeHover", 0)),
+                    () -> MouseHandProbe.idle() && grid(mc.player.inventoryMenu) == 0 && mc.player.getInventory().countItem(Items.OAK_PLANKS) == 7,
+                    () -> {}, 8);
+            inspect("hover-stock-clear", 0);
+            for (var result : List.of(Items.CRAFTING_TABLE, Items.STICK)) {
+                int used = result == Items.CRAFTING_TABLE ? 4 : 2;
+                String name = "hover-stock-borrow-" + used;
+                add(name, () -> check(name + "-request", (boolean)call(DesktopContainerClient.class, "updateRecipeHover", 0,
+                        net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(result))),
+                        () -> MouseHandProbe.idle() && grid(mc.player.inventoryMenu) == used
+                            && mc.player.inventoryMenu.getSlot(0).getItem().is(result)
+                            && mc.player.getInventory().countItem(Items.OAK_PLANKS) == 7 - used, () -> {}, 8);
+                inspect(name, used);
+            }
+            add("hover-stock-end", () -> call(DesktopContainerClient.class, "endRecipeHover", 0),
+                    () -> MouseHandProbe.idle() && grid(mc.player.inventoryMenu) == 0 && !mc.player.inventoryMenu.getSlot(0).hasItem()
+                        && mc.player.getInventory().countItem(Items.OAK_PLANKS) == 7, () -> {}, 8);
+            inspect("hover-stock-end", 0);
+        }
     }
 
     private static final class CursorDropProbe {
