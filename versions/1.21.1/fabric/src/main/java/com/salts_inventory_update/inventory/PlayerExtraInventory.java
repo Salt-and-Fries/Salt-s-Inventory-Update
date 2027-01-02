@@ -1,5 +1,6 @@
 package com.salts_inventory_update.inventory;
 
+import com.salts_inventory_update.internal.desktop.DesktopFavorites;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.StackedContents;
 import net.minecraft.world.item.ItemStack;
@@ -33,7 +34,7 @@ public final class PlayerExtraInventory extends ExtraInventoryStorage {
 
     public void fillStackedContents(StackedContents contents) {
         for (ItemStack stack : this.items) {
-            contents.accountSimpleStack(stack);
+            if (!DesktopFavorites.isFavorite(stack)) contents.accountSimpleStack(stack);
         }
     }
 

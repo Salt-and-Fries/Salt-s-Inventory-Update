@@ -18739,6 +18739,21 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return offer == null ? ItemStack.EMPTY : offer.stack();
     }
 
+    /** Near the right screen edge Minecraft flips the tooltip over the last ingredient row. */
+    private void transferTooltip(GuiGraphicsExtractor graphics, JeiRecipeLayoutPlacement card,
+                                 List<Component> lines, int mouseX, int mouseY) {
+        graphics.unwrap().renderTooltip(this.font, lines.stream().map(Component::getVisualOrderText).toList(),
+            (width, height, x, y, textWidth, textHeight) -> {
+                var position = net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE
+                    .positionTooltip(width, height, x, y, textWidth, textHeight);
+                if (position.x() >= card.x() + card.recipe().width()) return position;
+                int below = card.y() + card.recipe().height() + 6;
+                if (below + textHeight + 4 <= height) return new org.joml.Vector2i(position.x(), below);
+                int above = card.y() - textHeight - 6;
+                return above >= 4 ? new org.joml.Vector2i(position.x(), above) : position;
+            }, mouseX, mouseY);
+    }
+
     private void extractHoveredTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         InventoryWindow hoveredWindow = this.windowAt(mouseX, mouseY);
         boolean tooltipEligible = this.sharedCarried.isEmpty();
@@ -18851,7 +18866,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (transferHit != null) {
                 var nativeAction = transferHit.target().plan().nativeAction();
                 if (nativeAction != null) {
-                    graphics.setComponentTooltipForNextFrame(this.font, nativeAction.tooltip().get(), mouseX, mouseY);
+                    this.transferTooltip(graphics, transferHit.placement(), nativeAction.tooltip().get(), mouseX, mouseY);
                     return;
                 }
                 List<Component> tooltip = new ArrayList<>();
@@ -18866,11 +18881,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 if (!transferHit.availability().craftable()) {
                     tooltip.add(Component.literal("Missing ingredients").withStyle(ChatFormatting.RED));
                 }
-                graphics.setComponentTooltipForNextFrame(this.font, tooltip, mouseX, mouseY);
+                this.transferTooltip(graphics, transferHit.placement(), tooltip, mouseX, mouseY);
                 return;
             }
             if (side != null && side.sideButton(0).contains(mouseX, mouseY) && this.jeiAccess().supportsTransfer(side.recipe())) {
-                graphics.setTooltipForNextFrame(this.font, Component.literal("Open a compatible workstation"), mouseX, mouseY);
+                this.transferTooltip(graphics, side, List.of(Component.literal("Open a compatible workstation")), mouseX, mouseY);
                 return;
             }
             var pluginButton = side == null ? null : recipeActionAt(side, mouseX, mouseY);

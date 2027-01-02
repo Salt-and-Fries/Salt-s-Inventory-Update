@@ -4501,6 +4501,37 @@ public final class InWorldGameplayHarness {
     private static void addShiftCraftingRegression() {
         add("shift-craft-character", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
             () -> windowKind("CHARACTER") != null && sessions().isEmpty(), () -> {}, 5);
+        add("favorites-book-placement", () -> server(() -> {
+            var owner = player();
+            var inventory = owner.getInventory();
+            var menu = owner.inventoryMenu;
+            var key = call(ClassFor("net.minecraft.resources.ResourceLocation"), "parse", "minecraft:oak_planks");
+            var recipe = ((java.util.Optional<?>) call(call(mc.getSingleplayerServer(), "getRecipeManager"), "byKey", key)).orElseThrow();
+            call(owner, "awardRecipes", List.of(recipe));
+            inventory.clearContent();
+            var protectedLog = (ItemStack) call(ClassFor("com.salts_inventory_update.internal.desktop.DesktopFavorites"),
+                "toggled", new ItemStack(Items.OAK_LOG));
+            inventory.setItem(0, protectedLog.copyWithCount(9));
+            inventory.setItem(1, new ItemStack(Items.OAK_LOG, 2));
+            var contents = construct(ClassFor("net.minecraft.world.entity.player.StackedContents"));
+            call(inventory, "fillStackedContents", contents);
+            if ((int) call(contents, "getBiggestCraftableStack", recipe, null) != 2) return false;
+            call(menu, "handlePlacement", true, recipe, owner);
+            if (!ItemStack.matches(menu.getSlot(1).getItem(), new ItemStack(Items.OAK_LOG, 2))
+                    || !ItemStack.matches(inventory.getItem(0), protectedLog.copyWithCount(9))) return false;
+            menu.getSlot(1).set(protectedLog.copy());
+            inventory.setItem(1, new ItemStack(Items.OAK_LOG, 3));
+            for (boolean maximum : new boolean[]{false, true}) {
+                call(menu, "handlePlacement", maximum, recipe, owner);
+                if (!ItemStack.matches(menu.getSlot(1).getItem(), protectedLog) || inventory.getItem(1).getCount() != 3) return false;
+            }
+            // An intentional take from a manually populated grid still consumes its ingredients.
+            call(menu, "clicked", 0, 0, enumValue("net.minecraft.world.inventory.ClickType", "PICKUP"), owner);
+            boolean crafted = ItemStack.matches(menu.getCarried(), new ItemStack(Items.OAK_PLANKS, 4)) && !menu.getSlot(1).hasItem();
+            menu.setCarried(ItemStack.EMPTY);
+            menu.broadcastFullState();
+            return crafted;
+        }), InWorldGameplayHarness::taskDone, () -> check("favorites-book-shift-and-manual-craft", Boolean.TRUE.equals(task.join())), 6);
         // There is room for 17 complete recipes and one extra plank. Storage is empty but hidden.
         add("shift-craft-hotbar-seed", () -> server(() -> {
             var inv = player().getInventory();
@@ -35747,8 +35778,7 @@ public final class InWorldGameplayHarness {
                 mouse("mouseReleased", x + 54, y + 22, left(), 0, 0);
                 check(label + "-move-info", number(child, "x") != x || number(child, "y") != y);
                 int selected = number(dialog, "selectedSlot") == 0 ? 1 : 0;
-                clickAt(number(child, "x") + DesktopInsets.SALT.left() + 15,
-                        number(child, "y") + DesktopInsets.SALT.top() + 25 + 18 * selected);
+                clickAt(number(child, "x") + 15, number(child, "y") + 25 + 18 * selected);
                 check(label + "-info-offer", number(dialog, "selectedSlot") == selected);
             }, 8);
             add(label + "-info-frame", () -> {}, () -> true, () -> capture(label + "-info"), 5);

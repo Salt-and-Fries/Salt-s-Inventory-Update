@@ -2,7 +2,7 @@ package com.salts_inventory_update.compat.cyclops;
 
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.compat.OrderedFrames;
-import com.salts_inventory_update.compat.client.DesktopControlSprites;
+import com.salts_inventory_update.compat.client.WindowHeaderButtons;
 import com.salts_inventory_update.compat.nativewindows.ForeignMenuAccess;
 import java.util.List;
 import net.minecraft.network.chat.Component;
@@ -13,7 +13,6 @@ import net.neoforged.neoforge.fluids.FluidStack;
 /** Restore the Blood Chest's own material around its live machine panel, excluding its armor rail. */
 public final class BloodChestWindow extends CyclopsWindow implements DesktopWindowDecoration<AbstractContainerMenu, OrderedFrames> {
     private static final ResourceLocation PANEL = ResourceLocation.fromNamespaceAndPath("evilcraft", "textures/gui/blood_chest_gui.png");
-    private static final ResourceLocation BUTTONS = ResourceLocation.fromNamespaceAndPath("salts_inventory_update", "textures/gui/window_controls.png");
 
     private BloodChestWindow() {
         super(view -> EvilClient.layout("blood_chest", "machine"));
@@ -42,13 +41,11 @@ public final class BloodChestWindow extends CyclopsWindow implements DesktopWind
         c.texture(PANEL, x + 4, y + h - 4, 24, 162, w - 8, 4, 168, 4, 256, 256);
         c.texture(PANEL, x + w - 4, y + h - 4, 192, 162, 4, 4, 4, 4, 256, 256);
 
+        WindowHeaderButtons.draw(c, controls);
         int right = x + w;
         for (var control : controls) {
             if (control.control() == DesktopWindowControl.RESIZE_GRIP) continue;
-            var rect = control.bounds();
-            var sprite = DesktopControlSprites.sprite(control);
-            c.texture(BUTTONS, rect.x(), rect.y(), sprite.sourceX(), sprite.sourceY(), 11, 11, 11, 11, 132, 33);
-            right = Math.min(right, rect.x());
+            right = Math.min(right, control.bounds().x());
         }
         int space = Math.max(0, right - x - 12);
         String name = c.originalTitle().getString();

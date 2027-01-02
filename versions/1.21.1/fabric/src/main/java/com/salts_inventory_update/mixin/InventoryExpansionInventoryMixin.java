@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
+import com.salts_inventory_update.internal.desktop.DesktopFavorites;
 import com.salts_inventory_update.inventory.InventoryExpansion;
 import com.salts_inventory_update.inventory.PlayerExtraInventory;
 
@@ -53,6 +55,14 @@ public abstract class InventoryExpansionInventoryMixin {
     @Inject(method = "replaceWith", at = @At("RETURN"))
     private void salts_inventory_update$copyExpansionInventory(Inventory source, CallbackInfo ci) {
         InventoryExpansion.copyFrom(this.player, source.player, true);
+    }
+
+    // StackedContents counts by item type, while extraction checks the full components.
+    // Counting protected stacks here makes Shift placement promise more than it can move.
+    @ModifyArg(method = "fillStackedContents", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/world/entity/player/StackedContents;accountSimpleStack(Lnet/minecraft/world/item/ItemStack;)V"), index = 0)
+    private ItemStack salts_inventory_update$recipeStock(ItemStack stack) {
+        return DesktopFavorites.isFavorite(stack) && InventoryExpansion.isGameplayActive(this.player) ? ItemStack.EMPTY : stack;
     }
 
     @Inject(method = "fillStackedContents", at = @At("RETURN"))
